@@ -19,10 +19,12 @@ free = 0xD8988
 [cal]
 base = 0x20000
 size = 0x10000
-free = 0x269AC
+stock = "C132E0278_TAB.cpt"     # Factory cal (2 Nm torque limit tables)
+free = 0x269AC                  # End of the stock cal
+ram_base = 0x40008654           # copyCAL2RAM copies cal flash 0x20000.. here at boot (CAL_base)
+ram_size = 0x69AC               # 0x1A6B words of 4 bytes
 id_address = 0x259D4
 ids = ["LOTUS EVORA GT430 MAN MY19 ROW"]
-# No stock cal in bases/: recipes for this target name their cal.
 
 [ram]
 free = 0x4000F000

@@ -2,4 +2,4 @@
 # rev-matched downshift would fire, without moving the throttle.
 target = "C132E0278"
 modules = ["federal-gt", "torque-4nm", "hc08-tps", "drive-mode-memory", "rev-match"]
-cal = "../../patch/C132E0278_TAB.20260628-93octane.cpt"
+# cal = "../../patch/my-tune.cpt"   # Default: the target's stock cal (bases/C132E0278_TAB.cpt)

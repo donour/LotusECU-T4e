@@ -1,5 +1,5 @@
-# Wideband + flex-fuel on the GT430, on top of your 93-octane tune, for a
+# Wideband + flex-fuel on the GT430, for a
 # Federal Evora GT (see gt430-federal).
 target = "C132E0278"
 modules = ["federal-gt", "torque-4nm", "hc08-tps", "wideband", "flexfuel"]
-cal = "../../patch/C132E0278_TAB.20260628-93octane.cpt"
+# cal = "../../patch/my-tune.cpt"   # Default: the target's stock cal (bases/C132E0278_TAB.cpt)

@@ -1,16 +1,22 @@
 id = "torque-4nm"
-version = 1
+version = 2
 description = "Torque limit tables in 4 Nm steps (up to 1020 Nm) instead of 2 Nm (up to 510 Nm)"
 targets = ["C132E0278"]
 sources = ["torque_4nm.S"]
 # From the 20260820 tune's prog (tune notes 20260221 and 20260307).
 #
-# WARNING: only use this with a cal whose torque limit tables have been
-# rescaled to 4 Nm. With a stock (2 Nm) cal every limit doubles.
+# The tables must be in 4 Nm steps:
 #   CAL_torque_limit_by_rpm (8x8, gear x rpm)
-#   the coolant torque limit (4 points, read into torque_limit_engine_speed)
+#   CAL_torque_limit_by_coolant (4 points, read into torque_limit_engine_speed)
 # Both are u8; the firmware converts them to Nm with a shift, which goes
 # from << 1 to << 2. torque_limit and everything after it stay in Nm.
+#
+# Cal: the cal_sites at the end rescale the tables when the input cal still
+# holds the stock (2 Nm) values, so a build on the stock cal keeps the stock
+# limits. Odd values round down (150 -> 148 Nm, 250 -> 248 Nm), never above
+# stock. Any other contents are taken to be a 4 Nm tune and kept: a tuned cal
+# still in 2 Nm steps is NOT detected, and every limit in it doubles.
+# The prog-only CRP is only safe on a car whose cal is already in 4 Nm steps.
 
 [[sites]]
 name = "by_rpm"
@@ -39,3 +45,15 @@ expect = [
 	"cmplwi %r0, 510",
 	"bge calc_tps_for_torque_limit + 0xcc",
 ]
+
+# Stock C132E0278 cal (bases/C132E0278_TAB.cpt) values, in 2 Nm steps.
+# Defaults (halved) are in torque_4nm.S.
+[[cal_sites]]
+name = "by_rpm_table"
+at = "CAL_torque_limit_by_rpm"
+stock = "d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8"           # 64 x 216 = 432 Nm
+
+[[cal_sites]]
+name = "coolant_table"
+at = "CAL_torque_limit_by_coolant"
+stock = "4b7dd8d8"           # 75, 125, 216, 216 = 150, 250, 432, 432 Nm

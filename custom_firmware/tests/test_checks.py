@@ -49,7 +49,7 @@ class PatchCalRebuild(unittest.TestCase):
 	def setUpClass(cls):
 		cls.tc = Toolchain()
 		cls.recipe = load_recipe(cls.RECIPE)
-		if(not os.path.exists(cls.recipe.cal)): raise unittest.SkipTest(f"{cls.recipe.cal} not found")
+		if(cls.recipe.cal and not os.path.exists(cls.recipe.cal)): raise unittest.SkipTest(f"{cls.recipe.cal} not found")
 
 	def test_tuned_values_survive_rebuild(self):
 		quiet = lambda s: None
@@ -127,7 +127,7 @@ class HC08Checksum(unittest.TestCase):
 
 	def test_checksum_matches_image(self):
 		recipe = load_recipe("gt430-federal")
-		if(not os.path.exists(recipe.cal)): self.skipTest(f"{recipe.cal} not found")
+		if(recipe.cal and not os.path.exists(recipe.cal)): self.skipTest(f"{recipe.cal} not found")
 		t = load_target(recipe.target)
 		stock = FlashImage("prog", t.find_base(t.prog), t.prog.base, t.prog.size)
 		self.assertEqual(self.checksum(stock), 0xDA01)

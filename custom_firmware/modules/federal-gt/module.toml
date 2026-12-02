@@ -7,8 +7,16 @@ sources = ["federal_gt.S"]
 # T6EVRGT430E01_BIN.cpt.exported, 2026-03-08). The VIN and 0x403 sites are
 # byte-identical to it. The DPM controls and display are call-site wrappers
 # instead of code written over flexcan_a_tx_d2_100hz and
-# fuel_level_and_usage, so CAN 0xD2 (IPS) is still sent and the fuel range
-# still shows "---" on a fuel sender fault.
+# fuel_level_and_usage, so the fuel range still shows "---" on a fuel sender
+# fault, and the CAN A 0xD2, 0x102 and 0x114 code is all stock:
+#   0xD2  (IPS, 10 ms): sent when COD transmission type (COD[0] bits 13-15)
+#         is 1 (IPS), exactly as stock. dpm_system_state_manager_200hz, and
+#         so the dpm_buttons site below, runs only when that field is 0
+#         (manual): DPM and 0xD2 are mutually exclusive in the stock firmware.
+#   0x102 (torque, 10 ms) and 0x114 (rpm/pedal, after each 0x102 on MB21):
+#         unconditional, untouched.
+# tests/test_federal_gt.py builds every recipe with this module and fails if
+# any of that code, its call sites or its mailbox/interrupt setup changes.
 
 # vin_flags: accept VIN[6] == 'D' (Federal Evora GT) in place of 'R'. 'D'
 # gets variant nibble 4 in 0x40002811 (as 'C', 'V' and 'P') and, like 'C',
