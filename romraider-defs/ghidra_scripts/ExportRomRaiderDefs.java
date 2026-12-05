@@ -252,6 +252,7 @@ public class ExportRomRaiderDefs extends GhidraScript {
 		new DF("u8_factor_1/10","uint8","%","x*10","x/10","0","10","50","Percent"),
 		/* x/16 multiplier, 16 = 1.0x = 100% (e.g. cold-start pulse-width cap, 255 = 15.9x) */
 		new DF("u8_factor_1/16","uint8","%","x*100/16","x*16/100","0","6.25","25","Percent"),
+		new DF("u8_factor_1/25","uint8","%","x*100/25","x*25/100","0","4","20","Percent"),
 		new DF("u8_factor_1/32","uint8","%","x*100/32","x*32/100","0","1","5","Percent"),
 		new DF("u8_factor_1/64","uint8","%","x*100/64","x*64/100","0","1","5","Percent"),
 		new DF("u8_factor_10/1632","uint8","%","x*1000/1632","x*1632/1000","0","1","5","Percent"),
@@ -352,6 +353,7 @@ public class ExportRomRaiderDefs extends GhidraScript {
 		new DF("u16_rspeed_1/4rpm","uint16","rpm","x/4","x*4","0","10","100","RPM"),
 		new DF("u16_rspeed_4rpm","uint16","rpm","x*4","x/4","0","10","100","RPM"),
 		new DF("u8_rspeed_4+500rpm","uint8","rpm","(x*4)+500","(x-500)/4","0","4","16","RPM"),
+		new DF("u8_rspeed_5+500rpm","uint8","rpm","(x*5)+500","(x-500)/5","0","5","25","RPM"),
 		new DF("u8_rspeed_125/4+500rpm","uint8","rpm","(x*125/4)+500","(x-500)*4/125","0","32","100","RPM"),
 		new DF("u8_rspeed_125/4rpm","uint8","rpm","x*125/4","x*4/125","0","32","100","RPM"),
 		new DF("u16_rspeed_125/4+500rpm","uint16","rpm","(x*125/4)+500","(x-500)*4/125","0","32","100","RPM"),

@@ -3028,12 +3028,50 @@ Unit is x / 4.83 mpg</description>
    </table>
    <description>GSI (gear shift indicator), not TC. rpm per km/h per gear (1/10), long-ratio manual. Was CAL_slip_gear_speed_ratios_long.</description>
   </table>
+  <table category="gsi" endian="big" name="gsi: min rpm gear1" sizex="1" storageaddress="0x45D4" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="RPM" coarseincrement="25" expression="(x*5)+500" fineincrement="5" format="0" to_byte="(x-500)/5" units="rpm"/>
+   <table name="" sizex="1" type="Static X Axis">
+    <data>min rpm gear1</data>
+   </table>
+   <description>GSI (gear shift indicator), not TC. Min rpm in 1st (rpm = val*5 + 500; was typed *4). Was CAL_slip_threshold_1st_Gear.</description>
+  </table>
   <table category="gsi" endian="big" name="gsi: min rpm hyst" sizex="1" storageaddress="0x45F0" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="RPM" coarseincrement="25" expression="x*5" fineincrement="5" format="0" to_byte="x/5" units="rpm"/>
    <table name="" sizex="1" type="Static X Axis">
     <data>min rpm hyst</data>
    </table>
    <description>GSI (gear shift indicator), not TC. Hysteresis subtracted from the min-rpm threshold before *5 (5 rpm units). Was CAL_slip_threshold_hysteresis_offset (typed 4+500).</description>
+  </table>
+  <table category="gsi" endian="big" name="gsi: min rpm ips" sizex="5" storageaddress="0x45DA" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="RPM" coarseincrement="25" expression="(x*5)+500" fineincrement="5" format="0" to_byte="(x-500)/5" units="rpm"/>
+   <table name="signal" sizex="5" type="Static X Axis">
+    <data>0</data>
+    <data>32</data>
+    <data>64</data>
+    <data>96</data>
+    <data>128</data>
+    <scaling category="Volt" coarseincrement="0.2" expression="x*5/1023" fineincrement="0.05" format="0.00" to_byte="x*1023/5" units="v"/>
+   </table>
+   <description>GSI (gear shift indicator), not TC. Min rpm in gears 2-6, IPS (rpm = val*5 + 500). Was CAL_slip_slip_threshold_per_gear_ips.</description>
+  </table>
+  <table category="gsi" endian="big" name="gsi: min rpm manual" sizex="5" storageaddress="0x45D5" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="RPM" coarseincrement="25" expression="(x*5)+500" fineincrement="5" format="0" to_byte="(x-500)/5" units="rpm"/>
+   <table name="signal" sizex="5" type="Static X Axis">
+    <data>0</data>
+    <data>32</data>
+    <data>64</data>
+    <data>96</data>
+    <data>128</data>
+    <scaling category="Volt" coarseincrement="0.2" expression="x*5/1023" fineincrement="0.05" format="0.00" to_byte="x*1023/5" units="v"/>
+   </table>
+   <description>GSI (gear shift indicator), not TC. Min rpm in gears 2-6, manual (rpm = val*5 + 500). Was CAL_slip_threshold_per_gear_manual.</description>
+  </table>
+  <table category="gsi" endian="big" name="gsi: mode" sizex="1" storageaddress="0x45DF" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Number" coarseincrement="10" expression="x" fineincrement="1" format="0" to_byte="x" units="#"/>
+   <table name="" sizex="1" type="Static X Axis">
+    <data>mode</data>
+   </table>
+   <description>GSI (gear shift indicator), not TC. GSI mode (enum_slip_detect_mode); &gt;2 also drives the cluster arrows. Was CAL_slip_detect_mode.</description>
   </table>
   <table category="gsi" endian="big" name="gsi: pedal applied hold" sizex="1" storageaddress="0x45EE" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Second" coarseincrement="1" expression="x/10" fineincrement="0.1" format="0.0" to_byte="x*10" units="s"/>
@@ -4123,6 +4161,13 @@ Unit is x / 4.83 mpg</description>
     <scaling category="Gram" coarseincrement="5" expression="x" fineincrement="1" format="0" to_byte="x" units="g"/>
    </table>
    <description>Calibration: injector cranking enrichment coolant manual (val/32; 168-element array).</description>
+  </table>
+  <table category="inj" endian="big" name="inj: cranking enrichment load" sizex="6" storageaddress="0x59BC" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Percent" coarseincrement="20" expression="x*100/25" fineincrement="4" format="0" to_byte="x*25/100" units="%"/>
+   <table endian="big" name="load" sizex="6" storageaddress="0x59B6" storagetype="uint8" type="X Axis">
+    <scaling category="Milligram/Stroke" coarseincrement="20" expression="x*4" fineincrement="4" format="0" to_byte="x/4" units="mg/stroke"/>
+   </table>
+   <description>Cranking air-mass weight by load (val/25; stock 25..125 = 1.0..5.0). Was typed /255.</description>
   </table>
   <table category="inj" endian="big" name="inj: cranking enrichment mass accum" sizex="10" storageaddress="0x610A" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Number" coarseincrement="10" expression="x" fineincrement="1" format="0" to_byte="x" units="#"/>
