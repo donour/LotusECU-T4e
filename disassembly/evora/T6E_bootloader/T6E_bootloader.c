@@ -562,6 +562,21 @@ typedef enum enum_vehicle_mode {
 
 typedef uint32_t u32_time_us;
 
+typedef struct SSD_CONFIG SSD_CONFIG, *PSSD_CONFIG;
+
+struct SSD_CONFIG {
+    uint32_t h7fRegBase;
+    uint32_t mainArrayBase;
+    uint32_t mainArraySize;
+    uint32_t shadowRowBase;
+    uint32_t shadowRowSize;
+    uint32_t lowBlockNum;
+    uint32_t midBlockNum;
+    uint32_t highBlockNum;
+    uint32_t pageSize;
+    uint32_t BDMEnable;
+};
+
 typedef int16_t i16_factor_1/20;
 
 typedef uint16_t u16_time_50ms;
@@ -938,14 +953,14 @@ undefined4 DAT_c3f88004;
 undefined4 DAT_c3f88014;
 undefined4 DAT_40001860;
 uint DAT_40001860;
-uint8_t uint8_t_ARRAY_c3f906c6;
-uint8_t uint8_t_ARRAY_c3f908c6;
-uint8_t uint8_t_ARRAY_c3f906ce;
+uint8_t siu_gpdo+0xc6;
+uint8_t siu_gpdi+0xc6;
+uint8_t siu_gpdo+0xce;
 undefined4 SIU_ISEL2;
 uint16_t siu_pcr[214];
 byte *DAT_40001864;
-uint8_t uint8_t_ARRAY_c3f906d1;
-uint8_t uint8_t_ARRAY_c3f90616;
+uint8_t siu_gpdo+0xd1;
+uint8_t siu_gpdo+0x16;
 byte DAT_40001870;
 byte[16] mpc5534_reserved;
 undefined UNK_fffe800a;
@@ -1156,7 +1171,7 @@ void bootloader_memset(byte *dst,byte val,size_t size)
       uVar6 = (uint)CONCAT11(val,val) | uVar6 << 0x18 | uVar6 << 0x10;
     }
     lVar3 = uVar5 - 3;
-    for (uVar5 = (uVar4 << 0x20) >> 0x25; uVar5 != 0; uVar5 = uVar5 - 1) {
+    for (uVar5 = (uVar4 & 0xffffffff) >> 5; uVar5 != 0; uVar5 = uVar5 - 1) {
       iVar1 = (int)lVar3;
       *(uint *)(iVar1 + 4) = uVar6;
       *(uint *)(iVar1 + 8) = uVar6;
@@ -1168,7 +1183,7 @@ void bootloader_memset(byte *dst,byte val,size_t size)
       lVar3 = lVar3 + 0x20;
       *(uint *)lVar3 = uVar6;
     }
-    for (uVar5 = (uVar4 << 0x20) >> 0x22 & 7; uVar5 != 0; uVar5 = uVar5 - 1) {
+    for (uVar5 = (uVar4 & 0xffffffff) >> 2 & 7; uVar5 != 0; uVar5 = uVar5 - 1) {
       lVar3 = lVar3 + 4;
       *(uint *)lVar3 = uVar6;
     }
@@ -1968,11 +1983,11 @@ undefined8 bootloader_dl_request_handler(void)
                     // incoming download requests start with  0x6?
   if (cleartext_header.payload_size._0_1_ == 6) {
                     // validate sequence number
-    if (((uint)cleartext_header.payload_size._1_1_ * 0x100 +
-         (uint)cleartext_header.payload_size._2_1_ & 0xffff) == download_block_count) {
+    if ((uint)cleartext_header.payload_size._1_1_ * 0x100 +
+        (uint)cleartext_header.payload_size._2_1_ == download_block_count) {
                     // validate data len
-      if (((uint)(byte)cleartext_header.payload_size * 0x100 +
-           (uint)(byte)cleartext_header.ecu_type[0] & 0xffff) == (int)rx_msg_total_bytes - 6U) {
+      if ((uint)(byte)cleartext_header.payload_size * 0x100 +
+          (uint)(byte)cleartext_header.ecu_type[0] == rx_msg_total_bytes + -6) {
                     // check for buffer overrun
         if ((download_block_count == 0) ||
            ((rx_msg_total_bytes + -6) - header_alignment_padding <=
@@ -2010,27 +2025,28 @@ undefined8 bootloader_download_handler_cleartext(void)
 
 {
   uint uVar1;
-  longlong lVar2;
-  int start_addr;
+  ulonglong uVar2;
   longlong lVar3;
-  int end_addr;
+  int start_addr;
   longlong lVar4;
+  int end_addr;
+  longlong lVar5;
   uint region_id;
   int signature_difference;
-  undefined8 uVar5;
-  ulonglong uVar6;
+  undefined8 uVar6;
+  ulonglong uVar7;
   size_t _data_buf_size2;
-  int iVar7;
+  int iVar8;
   ulonglong _data_buf_size;
   size_t size;
   
   if (download_block_count == 0) {
-    lVar2 = bytes_to_int32((byte *)((int)&cleartext_header.start_addr + 1));
-    lVar3 = bytes_to_int32((byte *)((int)&cleartext_header.end_addr + 1));
-    lVar4 = bytes_to_int32((byte *)((int)&cleartext_header.region_id + 1));
-    header_region_id = (int)lVar4;
-    lVar4 = bytes_to_int32((byte *)((int)&cleartext_header.total_size + 1));
-    remaining_data_size = (uint)lVar4;
+    lVar3 = bytes_to_int32((byte *)((int)&cleartext_header.start_addr + 1));
+    lVar4 = bytes_to_int32((byte *)((int)&cleartext_header.end_addr + 1));
+    lVar5 = bytes_to_int32((byte *)((int)&cleartext_header.region_id + 1));
+    header_region_id = (int)lVar5;
+    lVar5 = bytes_to_int32((byte *)((int)&cleartext_header.total_size + 1));
+    remaining_data_size = (uint)lVar5;
                     // 0x40000 is program base
                     // 0x20000 is calibration base
     if (header_region_id == 1) {
@@ -2068,10 +2084,10 @@ undefined8 bootloader_download_handler_cleartext(void)
     }
     signature_difference = bootloader_strncmp(cleartext_header.ecu_type + 1,ECU_type,31);
     if (signature_difference == 0) {
-      signature_difference = (int)lVar3;
-      iVar7 = (int)lVar2;
+      signature_difference = (int)lVar4;
+      iVar8 = (int)lVar3;
       if (_bootloader_flash_programming_addr < 1) {
-        if ((((flash_target_base == 0x800) && (iVar7 == signature_difference)) && (0 < iVar7)) &&
+        if ((((flash_target_base == 0x800) && (iVar8 == signature_difference)) && (0 < iVar8)) &&
            (rx_msg_total_bytes == 70)) {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)((int)&cleartext_header.start_addr + 1),4);
@@ -2080,28 +2096,28 @@ undefined8 bootloader_download_handler_cleartext(void)
           cleartext_header._2_2_ = 0;
           rx_msg_flags = 0;
           rx_msg_total_bytes = 0;
-          uVar5 = 3;
+          uVar6 = 3;
         }
         else {
-          uVar5 = 0x8a;
+          uVar6 = 0x8a;
         }
       }
-      else if (((iVar7 < 1) && (signature_difference < 1)) ||
-              ((iVar7 <= _bootloader_flash_programming_addr &&
+      else if (((iVar8 < 1) && (signature_difference < 1)) ||
+              ((iVar8 <= _bootloader_flash_programming_addr &&
                (_bootloader_flash_programming_addr <= signature_difference)))) {
         if ((((((flash_target_base == 0x40000) && ((int)remaining_data_size < 0xc0001)) ||
               ((flash_target_base == 0x20000 && ((int)remaining_data_size < 0x10001)))) ||
              ((((flash_target_base == 0x808 && (remaining_data_size == 4)) &&
                (crypto_flags == (byte  [4])0xffffffff)) ||
               (((flash_target_base == 0x858 && (remaining_data_size == 0x20)) &&
-               (uVar6 = check_array_0xff(ecu_model_number,0x20), (uVar6 & 0xff) == 1)))))) ||
+               (uVar7 = check_array_0xff(ecu_model_number,0x20), (uVar7 & 0xff) == 1)))))) ||
             (((flash_target_base == 0x878 && (remaining_data_size == 0x20)) &&
-             (uVar6 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20), (uVar6 & 0xff) == 1)))) ||
+             (uVar7 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20), (uVar7 & 0xff) == 1)))) ||
            (((flash_target_base == 0x838 && (remaining_data_size == 0x20)) &&
-            (uVar6 = check_array_0xff(flash_0838_identifier,0x20), (uVar6 & 0xff) == 1)))) {
+            (uVar7 = check_array_0xff(flash_0838_identifier,0x20), (uVar7 & 0xff) == 1)))) {
           flash_write_pointer = flash_target_base;
           if (rx_msg_total_bytes < 0x47) {
-            uVar5 = 1;
+            uVar6 = 1;
           }
           else {
             if (remaining_data_size == (int)rx_msg_total_bytes - 0x46U) {
@@ -2109,11 +2125,11 @@ undefined8 bootloader_download_handler_cleartext(void)
               cleartext_header._0_2_ = rx_msg_total_bytes + -0x46;
               uVar1 = (int)remaining_data_size >> 0x1f;
               if ((uVar1 * 8 | remaining_data_size * 0x20000000 + uVar1 >> 0x1d) != uVar1) {
-                uVar6 = ((ulonglong)remaining_data_size & 7) * 0x20000000 -
+                uVar7 = ((ulonglong)remaining_data_size & 7) * 0x20000000 -
                         (ulonglong)(remaining_data_size >> 0x1f);
-                for (lVar2 = ((uVar6 & 0x1fffffff) << 3 | (uVar6 << 0x20) >> 0x3d) +
-                             (ulonglong)(remaining_data_size >> 0x1f); (int)lVar2 < 8;
-                    lVar2 = lVar2 + 1) {
+                for (lVar3 = ((uVar7 & 0x1fffffff) << 3 | (uVar7 & 0xffffffff) >> 0x1d) +
+                             (ulonglong)(remaining_data_size >> 0x1f); (int)lVar3 < 8;
+                    lVar3 = lVar3 + 1) {
                   (&flash_staging_buffer)[(short)cleartext_header._0_2_] = 0xff;
                   cleartext_header._0_2_ = cleartext_header._0_2_ + 1;
                 }
@@ -2124,11 +2140,10 @@ undefined8 bootloader_download_handler_cleartext(void)
               _data_buf_size2 = (size_t)(_data_buf_size & 0xfff8);
               memmove(&flash_staging_buffer,&DAT_400020ed,_data_buf_size2);
               cleartext_header._0_2_ = SUB82(_data_buf_size & 0xfff8,0);
-              uVar6 = (_data_buf_size & 7) * 0x20000000 +
-                      ((longlong)(_data_buf_size << 0x20) >> 0x3f);
+              uVar7 = (_data_buf_size & 0xffffffff) >> 0x1f;
+              uVar2 = (_data_buf_size & 7) * 0x20000000 - uVar7;
               payload_remainder_bits =
-                   ((uint)((uVar6 & 0xffffffff) << 3) | (uint)uVar6 >> 0x1d) -
-                   ((int)_data_buf_size >> 0x1f);
+                   ((uint)((uVar2 & 0xffffffff) << 3) | (uint)uVar2 >> 0x1d) + (int)uVar7;
               for (signature_difference = 0; signature_difference < (int)payload_remainder_bits;
                   signature_difference = signature_difference + 1) {
                 (&payload_remainder_buffer)[signature_difference] =
@@ -2138,12 +2153,12 @@ undefined8 bootloader_download_handler_cleartext(void)
             cleartext_header._2_2_ = 0;
             rx_msg_flags = 0;
             rx_msg_total_bytes = 0;
-            uVar5 = 3;
+            uVar6 = 3;
           }
         }
         else if (((flash_target_base == 0x1c000) && (header_region_id == 8)) &&
                 ((remaining_data_size == 0x20 &&
-                 (uVar6 = check_array_0xff((char *)&EEPROM_variant_coding,0x20), (uVar6 & 0xff) == 1
+                 (uVar7 = check_array_0xff((char *)&EEPROM_variant_coding,0x20), (uVar7 & 0xff) == 1
                  )))) {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,0x40);
@@ -2152,11 +2167,11 @@ undefined8 bootloader_download_handler_cleartext(void)
           cleartext_header._2_2_ = 0;
           rx_msg_flags = 0;
           rx_msg_total_bytes = 0;
-          uVar5 = 3;
+          uVar6 = 3;
         }
         else if ((((flash_target_base == 0x1c000) && (header_region_id == 7)) &&
                  (remaining_data_size == 0x20)) &&
-                ((iVar7 == signature_difference && (iVar7 == _bootloader_flash_programming_addr))))
+                ((iVar8 == signature_difference && (iVar8 == _bootloader_flash_programming_addr))))
         {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,0x40);
@@ -2165,11 +2180,11 @@ undefined8 bootloader_download_handler_cleartext(void)
           cleartext_header._2_2_ = 0;
           rx_msg_flags = 0;
           rx_msg_total_bytes = 0;
-          uVar5 = 3;
+          uVar6 = 3;
         }
         else if ((flash_target_base == 0x1c020) &&
-                (((remaining_data_size == 0x20 && (iVar7 == signature_difference)) &&
-                 (iVar7 == _bootloader_flash_programming_addr)))) {
+                (((remaining_data_size == 0x20 && (iVar8 == signature_difference)) &&
+                 (iVar8 == _bootloader_flash_programming_addr)))) {
           flash_write_pointer = 0x1c000;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,0x40);
           memmove(&DAT_40001cb8,&DAT_400020ed,(int)rx_msg_total_bytes - 0x46);
@@ -2177,44 +2192,44 @@ undefined8 bootloader_download_handler_cleartext(void)
           cleartext_header._2_2_ = 0;
           rx_msg_flags = 0;
           rx_msg_total_bytes = 0;
-          uVar5 = 3;
+          uVar6 = 3;
         }
-        else if (((((flash_target_base == 0x800) && (iVar7 == signature_difference)) &&
-                  ((0 < iVar7 &&
+        else if (((((flash_target_base == 0x800) && (iVar8 == signature_difference)) &&
+                  ((0 < iVar8 &&
                    ((rx_msg_total_bytes == 0x46 && (0 < _bootloader_flash_programming_addr)))))) ||
                  ((((flash_target_base == 0x858 &&
                     ((remaining_data_size == 0x20 &&
-                     (uVar6 = check_array_0xff(ecu_model_number,0x20), (uVar6 & 0xff) == 0)))) ||
+                     (uVar7 = check_array_0xff(ecu_model_number,0x20), (uVar7 & 0xff) == 0)))) ||
                    ((flash_target_base == 0x878 &&
                     ((remaining_data_size == 0x20 &&
-                     (uVar6 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20),
-                     (uVar6 & 0xff) == 0)))))) ||
+                     (uVar7 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20),
+                     (uVar7 & 0xff) == 0)))))) ||
                   ((((flash_target_base == 0x1c000 &&
                      ((remaining_data_size == 0x20 &&
-                      (uVar6 = check_array_0xff((char *)&EEPROM_variant_coding,0x20),
-                      (uVar6 & 0xff) == 0)))) ||
+                      (uVar7 = check_array_0xff((char *)&EEPROM_variant_coding,0x20),
+                      (uVar7 & 0xff) == 0)))) ||
                     ((flash_target_base == 0x1c020 &&
                      ((remaining_data_size == 0x20 &&
-                      (uVar6 = check_array_0xff(EEPROM_variant_coding.model,0x20),
-                      (uVar6 & 0xff) == 0)))))) ||
+                      (uVar7 = check_array_0xff(EEPROM_variant_coding.model,0x20),
+                      (uVar7 & 0xff) == 0)))))) ||
                    ((flash_target_base == 0x838 &&
                     ((remaining_data_size == 0x20 &&
-                     (uVar6 = check_array_0xff(flash_0838_identifier,0x20), (uVar6 & 0xff) == 0)))))
+                     (uVar7 = check_array_0xff(flash_0838_identifier,0x20), (uVar7 & 0xff) == 0)))))
                    ))))) ||
                 ((flash_target_base == 0x808 &&
                  ((remaining_data_size == 4 && (crypto_flags != (byte  [4])0xffffffff)))))) {
-          uVar5 = 0x8f;
+          uVar6 = 0x8f;
         }
         else {
-          uVar5 = 0x8d;
+          uVar6 = 0x8d;
         }
       }
       else {
-        uVar5 = 0x8c;
+        uVar6 = 0x8c;
       }
     }
     else {
-      uVar5 = 0x8b;
+      uVar6 = 0x8b;
     }
   }
   else {
@@ -2242,26 +2257,25 @@ undefined8 bootloader_download_handler_cleartext(void)
       memmove(&flash_staging_buffer + (short)cleartext_header._0_2_,&payload_remainder_buffer,
               payload_remainder_bits);
       cleartext_header._0_2_ = cleartext_header._0_2_ + (short)payload_remainder_bits;
-      uVar6 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 +
-              (((longlong)(short)cleartext_header._0_2_ << 0x20) >> 0x3f);
-      if (((uint)((uVar6 & 0xffffffff) << 3) | (uint)uVar6 >> 0x1d) !=
-          (int)(short)cleartext_header._0_2_ >> 0x1f) {
-        lVar2 = ((longlong)(short)cleartext_header._0_2_ << 0x20) >> 0x3f;
-        uVar6 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 + lVar2;
-        lVar2 = 8 - (((uVar6 & 0x1fffffff) << 3 | (uVar6 << 0x20) >> 0x3d) - lVar2);
-        signature_difference = (int)lVar2;
+      uVar7 = ((longlong)(short)cleartext_header._0_2_ & 0xffffffffU) >> 0x1f;
+      uVar2 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 - uVar7;
+      if (((uint)((uVar2 & 0xffffffff) << 3) | (uint)uVar2 >> 0x1d) + (int)uVar7 != 0) {
+        uVar7 = ((longlong)(short)cleartext_header._0_2_ & 0xffffffffU) >> 0x1f;
+        uVar2 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 - uVar7;
+        lVar3 = 8 - (((uVar2 & 0x1fffffff) << 3 | (uVar2 & 0xffffffff) >> 0x1d) + uVar7);
+        signature_difference = (int)lVar3;
         bootloader_memset(&flash_staging_buffer + (short)cleartext_header._0_2_,0xff,
                           signature_difference);
-        cleartext_header._0_2_ = cleartext_header._0_2_ + (short)lVar2;
+        cleartext_header._0_2_ = cleartext_header._0_2_ + (short)lVar3;
         remaining_data_size = remaining_data_size + signature_difference;
       }
     }
     cleartext_header._2_2_ = 0;
     rx_msg_flags = 0;
     rx_msg_total_bytes = 0;
-    uVar5 = 2;
+    uVar6 = 2;
   }
-  return uVar5;
+  return uVar6;
 }
 
 
@@ -2271,15 +2285,15 @@ undefined8 bootloader_download_handler_cleartext(void)
 undefined8 bootloader_process_encrypted_header(void)
 
 {
-  ulonglong uVar1;
+  ushort uVar1;
   longlong lVar2;
   longlong lVar3;
   longlong lVar4;
   ulonglong _decrypted_hdr_payload_size;
-  int iVar6;
+  int iVar7;
   undefined8 uVar5;
-  ulonglong uVar7;
-  ushort uVar8;
+  ulonglong uVar6;
+  ulonglong uVar8;
   int iVar9;
   
   if (download_block_count == 0) {
@@ -2327,23 +2341,25 @@ undefined8 bootloader_process_encrypted_header(void)
     else {
       flash_target_base = -1;
     }
-    uVar7 = (_decrypted_hdr_payload_size & 0xffffffff) + 0xc;
-    uVar1 = (uVar7 & 7) * 0x20000000 + ((longlong)(uVar7 << 0x20) >> 0x3f);
-    if (((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) == (int)uVar7 >> 0x1f) {
+    uVar8 = (_decrypted_hdr_payload_size & 0xffffffff) + 0xc;
+    uVar6 = (uVar8 & 0xffffffff) >> 0x1f;
+    uVar8 = (uVar8 & 7) * 0x20000000 - uVar6;
+    if (((uint)((uVar8 & 0xffffffff) << 3) | (uint)uVar8 >> 0x1d) + (int)uVar6 == 0) {
       header_alignment_padding = 0;
     }
     else {
-      uVar1 = (_decrypted_hdr_payload_size & 0xffffffff) + 0xc;
-      uVar7 = (uVar1 & 7) * 0x20000000 + ((longlong)(uVar1 << 0x20) >> 0x3f);
+      uVar8 = (_decrypted_hdr_payload_size & 0xffffffff) + 0xc;
+      uVar6 = (uVar8 & 0xffffffff) >> 0x1f;
+      uVar8 = (uVar8 & 7) * 0x20000000 - uVar6;
       header_alignment_padding =
-           8 - (((uint)((uVar7 & 0xffffffff) << 3) | (uint)uVar7 >> 0x1d) - ((int)uVar1 >> 0x1f));
+           8 - (((uint)((uVar8 & 0xffffffff) << 3) | (uint)uVar8 >> 0x1d) + (int)uVar6);
     }
-    iVar6 = bootloader_strncmp(decrypted_header.ecu_type,ECU_type,31);
-    if (iVar6 == 0) {
-      iVar6 = (int)lVar3;
+    iVar7 = bootloader_strncmp(decrypted_header.ecu_type,ECU_type,31);
+    if (iVar7 == 0) {
+      iVar7 = (int)lVar3;
       iVar9 = (int)lVar2;
       if (_bootloader_flash_programming_addr < 1) {
-        if ((((flash_target_base == 0x800) && (iVar9 == iVar6)) && (0 < iVar9)) &&
+        if ((((flash_target_base == 0x800) && (iVar9 == iVar7)) && (0 < iVar9)) &&
            ((int)rx_msg_total_bytes == header_alignment_padding + 0x52)) {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)&decrypted_header.end_addr,4);
@@ -2358,51 +2374,51 @@ undefined8 bootloader_process_encrypted_header(void)
           uVar5 = 0x8a;
         }
       }
-      else if (((iVar9 < 1) && (iVar6 < 1)) ||
+      else if (((iVar9 < 1) && (iVar7 < 1)) ||
               ((iVar9 <= _bootloader_flash_programming_addr &&
-               (_bootloader_flash_programming_addr <= iVar6)))) {
+               (_bootloader_flash_programming_addr <= iVar7)))) {
         if (((((flash_target_base == 0x40000) && (remaining_data_size < 0xc0001)) ||
              (((flash_target_base == 0x20000 && (remaining_data_size < 0x10001)) ||
               ((((flash_target_base == 0x808 && (remaining_data_size == 4)) &&
                 (crypto_flags == (byte  [4])0xffffffff)) ||
                (((flash_target_base == 0x858 && (remaining_data_size == 0x20)) &&
-                (uVar1 = check_array_0xff(ecu_model_number,0x20), (uVar1 & 0xff) == 1)))))))) ||
+                (uVar6 = check_array_0xff(ecu_model_number,0x20), (uVar6 & 0xff) == 1)))))))) ||
             (((flash_target_base == 0x878 && (remaining_data_size == 0x20)) &&
-             (uVar1 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20), (uVar1 & 0xff) == 1)))) ||
+             (uVar6 = check_array_0xff((char *)BYTE_ARRAY_00000878,0x20), (uVar6 & 0xff) == 1)))) ||
            (((flash_target_base == 0x838 && (remaining_data_size == 0x20)) &&
-            (uVar1 = check_array_0xff(flash_0838_identifier,32), (uVar1 & 0xff) == 1)))) {
+            (uVar6 = check_array_0xff(flash_0838_identifier,32), (uVar6 & 0xff) == 1)))) {
           flash_write_pointer = flash_target_base;
           if ((int)header_payload_size < 0x41) {
             uVar5 = 1;
           }
           else {
-            uVar8 = (ushort)(byte)cleartext_header.payload_size * 0x100 +
-                    (ushort)(byte)cleartext_header.ecu_type[0];
-            if ((int)((uVar8 - 0xc) - header_alignment_padding) < (int)header_payload_size) {
-              uVar8 = (uVar8 - 0x4c) - xtea_unencrypted_trailer_bytes;
-              _xtea_encrypted_block_size = uVar8 & 0xfff8;
-              payload_remainder_bits = uVar8 & 7;
-              for (iVar6 = 0; iVar6 < (int)payload_remainder_bits; iVar6 = iVar6 + 1) {
-                (&payload_remainder_buffer)[iVar6] =
-                     (&decrypted_payload_data)[(uint)_xtea_encrypted_block_size + iVar6];
+            iVar7 = (uint)(byte)cleartext_header.payload_size * 0x100 +
+                    (uint)(byte)cleartext_header.ecu_type[0];
+            if ((iVar7 + -0xc) - header_alignment_padding < (int)header_payload_size) {
+              uVar1 = ((short)iVar7 + -0x4c) - xtea_unencrypted_trailer_bytes;
+              _xtea_encrypted_block_size = uVar1 & 0xfff8;
+              payload_remainder_bits = uVar1 & 7;
+              for (iVar7 = 0; iVar7 < (int)payload_remainder_bits; iVar7 = iVar7 + 1) {
+                (&payload_remainder_buffer)[iVar7] =
+                     (&decrypted_payload_data)[(uint)_xtea_encrypted_block_size + iVar7];
               }
             }
             else {
-              uVar7 = (ulonglong)header_payload_size - 0x40;
-              uVar1 = (uVar7 & 7) * 0x20000000 + ((longlong)(uVar7 << 0x20) >> 0x3f);
-              if (((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) == (int)uVar7 >> 0x1f) {
+              uVar6 = ((ulonglong)header_payload_size - 0x40 & 0xffffffff) >> 0x1f;
+              uVar8 = ((ulonglong)header_payload_size - 0x40 & 7) * 0x20000000 - uVar6;
+              if (((uint)((uVar8 & 0xffffffff) << 3) | (uint)uVar8 >> 0x1d) + (int)uVar6 == 0) {
                 _xtea_encrypted_block_size = (short)header_payload_size - 0x40;
               }
               else {
-                lVar2 = (longlong)((ulonglong)header_payload_size - 0x40 << 0x20) >> 0x3f;
-                uVar1 = ((ulonglong)header_payload_size - 0x40 & 7) * 0x20000000 + lVar2;
-                iVar6 = 0;
-                for (lVar2 = ((uVar1 & 0x1fffffff) << 3 | (uVar1 << 0x20) >> 0x3d) - lVar2;
+                uVar6 = ((ulonglong)header_payload_size - 0x40 & 0xffffffff) >> 0x1f;
+                uVar8 = ((ulonglong)header_payload_size - 0x40 & 7) * 0x20000000 - uVar6;
+                iVar7 = 0;
+                for (lVar2 = ((uVar8 & 0x1fffffff) << 3 | (uVar8 & 0xffffffff) >> 0x1d) + uVar6;
                     (int)lVar2 < 8; lVar2 = lVar2 + 1) {
-                  decrypted_header.ecu_type[header_payload_size + iVar6] = -1;
-                  iVar6 = iVar6 + 1;
+                  decrypted_header.ecu_type[header_payload_size + iVar7] = -1;
+                  iVar7 = iVar7 + 1;
                 }
-                _xtea_encrypted_block_size = ((short)header_payload_size + (short)iVar6) - 0x40;
+                _xtea_encrypted_block_size = ((short)header_payload_size + (short)iVar7) - 0x40;
               }
             }
             memmove(&flash_staging_buffer,&decrypted_payload_data,(uint)_xtea_encrypted_block_size);
@@ -2420,7 +2436,7 @@ undefined8 bootloader_process_encrypted_header(void)
         }
         else if (((flash_target_base == 0x1c000) && (header_region_id == 8)) &&
                 ((header_payload_size == 0x60 &&
-                 (uVar1 = check_array_0xff((char *)&EEPROM_variant_coding,0x20), (uVar1 & 0xff) == 1
+                 (uVar6 = check_array_0xff((char *)&EEPROM_variant_coding,0x20), (uVar6 & 0xff) == 1
                  )))) {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,64);
@@ -2433,7 +2449,7 @@ undefined8 bootloader_process_encrypted_header(void)
         }
         else if ((((flash_target_base == 0x1c000) && (header_region_id == 7)) &&
                  (header_payload_size == 0x60)) &&
-                ((iVar9 == iVar6 && (iVar9 == _bootloader_flash_programming_addr)))) {
+                ((iVar9 == iVar7 && (iVar9 == _bootloader_flash_programming_addr)))) {
           flash_write_pointer = flash_target_base;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,64);
           memmove(&flash_staging_buffer,&decrypted_payload_data,header_payload_size - 64);
@@ -2444,7 +2460,7 @@ undefined8 bootloader_process_encrypted_header(void)
           uVar5 = 3;
         }
         else if ((flash_target_base == 0x1c020) &&
-                (((header_payload_size == 0x60 && (iVar9 == iVar6)) &&
+                (((header_payload_size == 0x60 && (iVar9 == iVar7)) &&
                  (iVar9 == _bootloader_flash_programming_addr)))) {
           flash_write_pointer = 0x1c000;
           memmove(&flash_staging_buffer,(byte *)&EEPROM_variant_coding,0x40);
@@ -2455,23 +2471,23 @@ undefined8 bootloader_process_encrypted_header(void)
           rx_msg_total_bytes = 0;
           uVar5 = 3;
         }
-        else if ((((flash_target_base == 0x800) && (iVar9 == iVar6)) &&
+        else if ((((flash_target_base == 0x800) && (iVar9 == iVar7)) &&
                  ((0 < iVar9 &&
                   (((int)rx_msg_total_bytes == header_alignment_padding + 0x52 &&
                    (0 < _bootloader_flash_programming_addr)))))) ||
                 ((((flash_target_base == 0x838 &&
                    ((header_payload_size == 0x60 &&
-                    (uVar1 = check_array_0xff(flash_0838_identifier,0x20), (uVar1 & 0xff) == 0))))
+                    (uVar6 = check_array_0xff(flash_0838_identifier,0x20), (uVar6 & 0xff) == 0))))
                   || ((flash_target_base == 0x858 &&
                       ((header_payload_size == 0x60 &&
-                       (uVar1 = check_array_0xff(ecu_model_number,32), (uVar1 & 0xff) == 0)))))) ||
+                       (uVar6 = check_array_0xff(ecu_model_number,32), (uVar6 & 0xff) == 0)))))) ||
                  (((flash_target_base == 0x878 &&
                    ((header_payload_size == 0x60 &&
-                    (uVar1 = check_array_0xff((char *)BYTE_ARRAY_00000878,32), (uVar1 & 0xff) == 0))
+                    (uVar6 = check_array_0xff((char *)BYTE_ARRAY_00000878,32), (uVar6 & 0xff) == 0))
                    )) || ((flash_target_base == 0x1c000 &&
                           ((header_payload_size == 0x60 &&
-                           (uVar1 = check_array_0xff((char *)&EEPROM_variant_coding,32),
-                           (uVar1 & 0xff) == 0)))))))))) {
+                           (uVar6 = check_array_0xff((char *)&EEPROM_variant_coding,32),
+                           (uVar6 & 0xff) == 0)))))))))) {
           uVar5 = 0x8f;
         }
         else {
@@ -2501,15 +2517,13 @@ undefined8 bootloader_process_encrypted_header(void)
             (byte *)((int)&cleartext_header +
                     ((int)rx_msg_total_bytes - (uint)xtea_unencrypted_trailer_bytes) + 7),
             (uint)xtea_unencrypted_trailer_bytes);
-    uVar1 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 +
-            (((longlong)(short)cleartext_header._0_2_ << 0x20) >> 0x3f);
-    payload_remainder_bits =
-         ((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) -
-         ((int)(short)cleartext_header._0_2_ >> 0x1f);
+    uVar6 = ((longlong)(short)cleartext_header._0_2_ & 0xffffffffU) >> 0x1f;
+    uVar8 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 - uVar6;
+    payload_remainder_bits = ((uint)((uVar8 & 0xffffffff) << 3) | (uint)uVar8 >> 0x1d) + (int)uVar6;
     cleartext_header._0_2_ = cleartext_header._0_2_ & 0xfff8;
-    for (iVar6 = 0; iVar6 < (int)payload_remainder_bits; iVar6 = iVar6 + 1) {
-      (&payload_remainder_buffer)[iVar6] =
-           (&flash_staging_buffer)[(short)cleartext_header._0_2_ + iVar6];
+    for (iVar7 = 0; iVar7 < (int)payload_remainder_bits; iVar7 = iVar7 + 1) {
+      (&payload_remainder_buffer)[iVar7] =
+           (&flash_staging_buffer)[(short)cleartext_header._0_2_ + iVar7];
     }
     if (remaining_data_size <=
         (int)(((int)(short)cleartext_header._0_2_ + payload_remainder_bits) -
@@ -2517,19 +2531,18 @@ undefined8 bootloader_process_encrypted_header(void)
       cleartext_header._0_2_ =
            (cleartext_header._0_2_ + (short)payload_remainder_bits) -
            (short)header_alignment_padding;
-      uVar1 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 +
-              (((longlong)(short)cleartext_header._0_2_ << 0x20) >> 0x3f);
-      if (((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) !=
-          (int)(short)cleartext_header._0_2_ >> 0x1f) {
-        lVar2 = ((longlong)(short)cleartext_header._0_2_ << 0x20) >> 0x3f;
-        uVar1 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 + lVar2;
-        iVar6 = 0;
-        for (lVar2 = 8 - (((uVar1 & 0x1fffffff) << 3 | (uVar1 << 0x20) >> 0x3d) - lVar2);
+      uVar6 = ((longlong)(short)cleartext_header._0_2_ & 0xffffffffU) >> 0x1f;
+      uVar8 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 - uVar6;
+      if (((uint)((uVar8 & 0xffffffff) << 3) | (uint)uVar8 >> 0x1d) + (int)uVar6 != 0) {
+        uVar6 = ((longlong)(short)cleartext_header._0_2_ & 0xffffffffU) >> 0x1f;
+        uVar8 = ((longlong)(short)cleartext_header._0_2_ & 7U) * 0x20000000 - uVar6;
+        iVar7 = 0;
+        for (lVar2 = 8 - (((uVar8 & 0x1fffffff) << 3 | (uVar8 & 0xffffffff) >> 0x1d) + uVar6);
             0 < (int)lVar2; lVar2 = lVar2 + -1) {
-          (&flash_staging_buffer)[(short)cleartext_header._0_2_ + iVar6] = 0xff;
-          iVar6 = iVar6 + 1;
+          (&flash_staging_buffer)[(short)cleartext_header._0_2_ + iVar7] = 0xff;
+          iVar7 = iVar7 + 1;
         }
-        cleartext_header._0_2_ = cleartext_header._0_2_ + (short)iVar6;
+        cleartext_header._0_2_ = cleartext_header._0_2_ + (short)iVar7;
       }
     }
     cleartext_header._2_2_ = 0;
@@ -2600,8 +2613,8 @@ void bootloader_download_decrypt_and_align
                (byte *plaintext_output,byte *ciphertext_input,size_t size)
 
 {
-  xtea_unencrypted_trailer_bytes = (ushort)(((ulonglong)size & 7) * 0x20000000 >> 0x10) >> 0xd;
-  _xtea_encrypted_block_size = (short)size - xtea_unencrypted_trailer_bytes;
+  xtea_unencrypted_trailer_bytes = (ushort)size & 7;
+  _xtea_encrypted_block_size = (ushort)size - xtea_unencrypted_trailer_bytes;
   bootloader_download_decrypt(plaintext_output,ciphertext_input,_xtea_encrypted_block_size);
   return;
 }
@@ -2699,11 +2712,11 @@ void bootloader_flexcan_a_tx(void)
 
 // WARNING: Removing unreachable block (ram,0x00004418)
 // 
-//   - State 0: FUN_0000446c - Initialization → State 1
-//   - State 1: FUN_000044d0 - Wait for unlock → State 2
-//   - State 2: FUN_00004654 - Command processing → State 3
-//   - State 3: FUN_0000496c - Flash programming operations
-//   - State 4: FUN_00004ab4 - Terminal/exit (does nothing)
+//   - State 0: bootloader_init - Initialization → State 1
+//   - State 1: bootloader_state1_unlock - Wait for unlock → State 2
+//   - State 2: bootloader_diag_frame_handler - Command processing → State 3
+//   - State 3: bootloader_comm_protocol_handler - Flash programming operations
+//   - State 4: bootloader_state_terminate - Terminal/exit (does nothing)
 // 
 
 void bootloader_protocol_tick(void)
@@ -3092,9 +3105,10 @@ bool bootloader_flash_write_staged_chunk(void)
 
 {
   ulonglong uVar1;
-  bool bVar2;
-  ulonglong uVar3;
+  ulonglong uVar2;
+  bool bVar3;
   int iVar4;
+  ulonglong uVar5;
   
   if ((((((flash_target_base == 0x40000) || (flash_target_base == 0x20000)) ||
         (flash_target_base == 0x800)) ||
@@ -3102,8 +3116,8 @@ bool bootloader_flash_write_staged_chunk(void)
       ((flash_target_base == 0x1c000 ||
        ((flash_target_base == 0x1c020 || (flash_target_base == 0x858)))))) ||
      (flash_target_base == 0x878)) {
-    uVar3 = (longlong)(short)cleartext_header._0_2_ - (longlong)(short)cleartext_header._2_2_;
-    iVar4 = (int)uVar3;
+    uVar5 = (longlong)(short)cleartext_header._0_2_ - (longlong)(short)cleartext_header._2_2_;
+    iVar4 = (int)uVar5;
     if (iVar4 < 0x11) {
       if (iVar4 < 8) {
         if (iVar4 < 1) {
@@ -3111,32 +3125,33 @@ bool bootloader_flash_write_staged_chunk(void)
         }
       }
       else {
-        uVar3 = 8;
+        uVar5 = 8;
       }
     }
     else {
-      uVar3 = 0x10;
+      uVar5 = 0x10;
     }
-    uVar1 = (uVar3 & 7) * 0x20000000 + ((longlong)(uVar3 << 0x20) >> 0x3f);
-    iVar4 = (int)uVar3;
-    if ((((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) == iVar4 >> 0x1f) &&
+    uVar2 = (uVar5 & 0xffffffff) >> 0x1f;
+    uVar1 = (uVar5 & 7) * 0x20000000 - uVar2;
+    if ((((uint)((uVar1 & 0xffffffff) << 3) | (uint)uVar1 >> 0x1d) + (int)uVar2 == 0) &&
        ((flash_write_pointer & 7) == 0)) {
-      uVar1 = bootloader_flash_c55fmc_program_and_wait
+      iVar4 = (int)uVar5;
+      uVar2 = bootloader_flash_c55fmc_program_and_wait
                         (flash_write_pointer,&flash_staging_buffer + (short)cleartext_header._2_2_,
                          iVar4);
       flash_write_pointer = flash_write_pointer + iVar4;
       remaining_data_size = remaining_data_size - iVar4;
-      cleartext_header._2_2_ = cleartext_header._2_2_ + (short)uVar3;
-      bVar2 = (uVar1 & 0xff) == 0;
+      cleartext_header._2_2_ = cleartext_header._2_2_ + (short)uVar5;
+      bVar3 = (uVar2 & 0xff) == 0;
     }
     else {
-      bVar2 = false;
+      bVar3 = false;
     }
   }
   else {
-    bVar2 = false;
+    bVar3 = false;
   }
-  return bVar2;
+  return bVar3;
 }
 
 
@@ -3190,12 +3205,13 @@ void bootloader_xtea_decrypt(uint *param_1,uint *param_2)
     bVar1 = rounds == 0;
     rounds = rounds + -1;
     if (bVar1) break;
-    v1 = v1 - (v0 + ((v0 & 0xfffffff) << 4 ^ (v0 << 0x20) >> 0x25) ^
-              sum + *(uint *)((int)bootloader_xtea_key + (int)(((sum << 0x20) >> 0x2b & 3) << 2)));
+    v1 = v1 - (v0 + ((v0 & 0xfffffff) << 4 ^ (v0 & 0xffffffff) >> 5) ^
+              sum + *(uint *)((int)bootloader_xtea_key + (int)(((sum & 0xffffffff) >> 0xb & 3) << 2)
+                             ));
                     // Why is the golden ratio here?
                     // I thought it was only needed to avoid attacks in TEA.
     sum = sum + 0x61c88647;
-    v0 = v0 - (v1 + ((v1 & 0xfffffff) << 4 ^ (v1 << 0x20) >> 0x25) ^
+    v0 = v0 - (v1 + ((v1 & 0xfffffff) << 4 ^ (v1 & 0xffffffff) >> 5) ^
               sum + *(uint *)((int)bootloader_xtea_key + (int)((sum & 3) << 2)));
   }
   *param_1 = (uint)v0;
@@ -4889,138 +4905,58 @@ longlong bootloader_strncmp(char *a,char *b,size_t len)
 
 
 // WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD BlankCheck(cfg, dest, size, &failAddr, &failData, callback). 0x100 align, 0x200
+// range, 0x600 not blank.
 
-undefined8
-FUN_00007690(int param_1,int *param_2,uint param_3,undefined4 *param_4,int *param_5,
-            undefined *param_6)
+uint32_t bootloader_flash_blank_check
+                   (SSD_CONFIG *cfg,uint32_t dest,uint32_t size,uint32_t *pFailAddress,
+                   ulonglong *pFailData,ssd_callback_t *callback)
 
 {
   int iVar1;
   int iVar2;
-  int *piVar3;
+  uint uVar3;
   uint uVar4;
-  int *piVar5;
-  uint uVar6;
-  undefined8 uVar7;
+  uint32_t uVar5;
   
-  uVar7 = 0;
-  if ((((uint)param_2 | param_3) & 7) == 0) {
-    piVar5 = (int *)((int)*(int **)(param_1 + 0xc) + *(uint *)(param_1 + 0x10));
-    piVar3 = (int *)((int)*(int **)(param_1 + 4) + *(uint *)(param_1 + 8));
-    if (((((param_2 < *(int **)(param_1 + 0xc)) || (piVar5 <= param_2)) ||
-         (*(uint *)(param_1 + 0x10) < param_3)) || (piVar5 < (int *)((int)param_2 + param_3))) &&
-       (((param_2 < *(int **)(param_1 + 4) || (piVar3 <= param_2)) ||
-        ((*(uint *)(param_1 + 8) < param_3 || (piVar3 < (int *)((int)param_2 + param_3))))))) {
-      uVar7 = 0x200;
+  uVar5 = 0;
+  if (((dest | size) & 7) == 0) {
+    uVar4 = cfg->shadowRowBase + cfg->shadowRowSize;
+    uVar3 = cfg->mainArrayBase + cfg->mainArraySize;
+    if (((((dest < cfg->shadowRowBase) || (uVar4 <= dest)) || (cfg->shadowRowSize < size)) ||
+        (uVar4 < dest + size)) &&
+       (((dest < cfg->mainArrayBase || (uVar3 <= dest)) ||
+        ((cfg->mainArraySize < size || (uVar3 < dest + size)))))) {
+      uVar5 = 0x200;
     }
     else {
+      uVar3 = 0;
       uVar4 = 0;
-      uVar6 = 0;
-      if (param_3 >> 3 != 0) {
+      if (size >> 3 != 0) {
         do {
-          iVar1 = *param_2;
-          iVar2 = param_2[1];
+          iVar1 = *(int *)dest;
+          iVar2 = *(int *)(dest + 4);
           if (iVar1 != -1 || iVar2 != -1) {
-            uVar7 = 0x600;
-            *param_4 = param_2;
-            *param_5 = iVar1;
-            param_5[1] = iVar2;
+            uVar5 = 0x600;
+            *pFailAddress = dest;
+            *(int *)pFailData = iVar1;
+            *(int *)((int)pFailData + 4) = iVar2;
             break;
           }
-          param_2 = param_2 + 2;
-          if ((param_6 != &DAT_ffffffff) && (uVar6 == uVar4)) {
-            (*(code *)param_6)();
-            uVar4 = uVar4 + 0x5a;
+          dest = dest + 8;
+          if ((callback != (ssd_callback_t *)&DAT_ffffffff) && (uVar4 == uVar3)) {
+            (*callback)();
+            uVar3 = uVar3 + 0x5a;
           }
-          uVar6 = uVar6 + 1;
-        } while (uVar6 < param_3 >> 3);
+          uVar4 = uVar4 + 1;
+        } while (uVar4 < size >> 3);
       }
     }
   }
   else {
-    uVar7 = 0x100;
+    uVar5 = 0x100;
   }
-  if (*(int *)(param_1 + 0x24) != 0) {
-                    // WARNING: Bad instruction - Truncating control flow here
-    halt_baddata();
-  }
-  return uVar7;
-}
-
-
-
-// WARNING: Control flow encountered bad instruction data
-
-ulonglong FUN_000077e0(undefined4 *param_1)
-
-{
-  uint uVar1;
-  uint uVar2;
-  int iVar3;
-  uint uVar4;
-  ulonglong uVar5;
-  
-  uVar1 = *(uint *)*param_1;
-  if ((uVar1 & 0x40) != 0) {
-    uVar5 = 0x20;
-    goto LAB_0000794c;
-  }
-  uVar2 = DAT_c3f90004;
-  if (((uVar2 >> 0x10 == 0x5554) && ((uVar2 & 0xffff) < 4)) &&
-     (((uVar2 & 0xffff) != 3 ||
-      ((*(int *)(param_1[3] + 200) != 0x4c4a4f4e && (*(int *)(param_1[3] + 0xe8) != 0x4c4a4f4e))))))
-  {
-    uVar5 = 0x10;
-    goto LAB_0000794c;
-  }
-  if (uVar2 == 0x55340000) {
-    uVar5 = 0x10;
-    goto LAB_0000794c;
-  }
-  param_1[6] = 0;
-  param_1[7] = 0;
-  uVar2 = uVar1 >> 0x14 & 7;
-  uVar5 = (ulonglong)(uVar1 >> 0xe) & 3 | (~(ulonglong)uVar1 << 0x20) >> 0x2a & 0xc;
-  if (uVar2 < 4) {
-    iVar3 = 2 << uVar2;
-LAB_000078d4:
-    param_1[5] = iVar3;
-  }
-  else {
-    if (uVar2 == 4) {
-      iVar3 = 10;
-      goto LAB_000078d4;
-    }
-    if (uVar2 == 5) {
-      iVar3 = 0xc;
-      goto LAB_000078d4;
-    }
-    if (uVar2 == 6) {
-      iVar3 = 6;
-      goto LAB_000078d4;
-    }
-  }
-  if ((uVar1 & 0x10000000) == 0) {
-    uVar2 = uVar1 >> 6 & 0x3c0000;
-    uVar4 = uVar2 + 0x40000;
-    param_1[2] = uVar4;
-    if (0x40000 < uVar4) {
-      param_1[6] = (uVar1 >> 0xf & 2) + 2;
-    }
-    if (0x80000 < uVar4) {
-      param_1[7] = uVar2 - 0x40000 >> 0x11;
-    }
-  }
-  else if ((uVar1 & 0xf000000) == 0) {
-    param_1[2] = 0x20000;
-    param_1[5] = 4;
-  }
-  else {
-    param_1[2] = 0x50000;
-    param_1[6] = 4;
-  }
-LAB_0000794c:
-  if (param_1[9] != 0) {
+  if (cfg->BDMEnable != 0) {
                     // WARNING: Bad instruction - Truncating control flow here
     halt_baddata();
   }
@@ -5030,54 +4966,139 @@ LAB_0000794c:
 
 
 // WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD FlashInit(cfg). 0x10 part ID, 0x20 flash stopped; fills array size and
+// low/mid/high block counts from MCR.
 
-undefined8 FUN_00007978(int *param_1,int param_2,undefined1 *param_3,uint *param_4)
+uint32_t bootloader_flash_init(SSD_CONFIG *cfg)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint32_t uVar3;
+  uint uVar4;
+  uint32_t uVar5;
+  
+  uVar1 = *(uint *)cfg->h7fRegBase;
+  if ((uVar1 & 0x40) != 0) {
+    uVar5 = 0x20;
+    goto LAB_0000794c;
+  }
+  uVar2 = DAT_c3f90004;
+  if (((uVar2 >> 0x10 == 0x5554) && ((uVar2 & 0xffff) < 4)) &&
+     (((uVar2 & 0xffff) != 3 ||
+      ((*(int *)(cfg->shadowRowBase + 200) != 0x4c4a4f4e &&
+       (*(int *)(cfg->shadowRowBase + 0xe8) != 0x4c4a4f4e)))))) {
+    uVar5 = 0x10;
+    goto LAB_0000794c;
+  }
+  if (uVar2 == 0x55340000) {
+    uVar5 = 0x10;
+    goto LAB_0000794c;
+  }
+  cfg->midBlockNum = 0;
+  cfg->highBlockNum = 0;
+  uVar2 = uVar1 >> 0x14 & 7;
+  uVar5 = uVar1 >> 0xe & 3 | ~uVar1 >> 10 & 0xc;
+  if (uVar2 < 4) {
+    uVar3 = 2 << uVar2;
+LAB_000078d4:
+    cfg->lowBlockNum = uVar3;
+  }
+  else {
+    if (uVar2 == 4) {
+      uVar3 = 10;
+      goto LAB_000078d4;
+    }
+    if (uVar2 == 5) {
+      uVar3 = 0xc;
+      goto LAB_000078d4;
+    }
+    if (uVar2 == 6) {
+      uVar3 = 6;
+      goto LAB_000078d4;
+    }
+  }
+  if ((uVar1 & 0x10000000) == 0) {
+    uVar2 = uVar1 >> 6 & 0x3c0000;
+    uVar4 = uVar2 + 0x40000;
+    cfg->mainArraySize = uVar4;
+    if (0x40000 < uVar4) {
+      cfg->midBlockNum = (uVar1 >> 0xf & 2) + 2;
+    }
+    if (0x80000 < uVar4) {
+      cfg->highBlockNum = uVar2 - 0x40000 >> 0x11;
+    }
+  }
+  else if ((uVar1 & 0xf000000) == 0) {
+    cfg->mainArraySize = 0x20000;
+    cfg->lowBlockNum = 4;
+  }
+  else {
+    cfg->mainArraySize = 0x50000;
+    cfg->midBlockNum = 4;
+  }
+LAB_0000794c:
+  if (cfg->BDMEnable != 0) {
+                    // WARNING: Bad instruction - Truncating control flow here
+    halt_baddata();
+  }
+  return uVar5;
+}
+
+
+
+// WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD GetLock(cfg, lockIndicator 0-6, &lockEnabled, &lockState). 0x800 bad indicator.
+
+uint32_t bootloader_flash_get_lock
+                   (SSD_CONFIG *cfg,uint8_t blkLockIndicator,bool *blkLockEnabled,
+                   uint32_t *blkLockState)
 
 {
   uint uVar1;
   int iVar2;
   int iVar3;
   uint uVar4;
-  undefined8 uVar5;
+  uint32_t uVar5;
   
   uVar5 = 0;
-  *param_3 = 0;
-  if (6 < param_2) {
+  *blkLockEnabled = false;
+  if ('\x06' < (char)blkLockIndicator) {
     uVar5 = 0x800;
     goto LAB_00007a2c;
   }
   iVar2 = 4;
   uVar4 = 0x100000;
   iVar3 = 0x14;
-  if (param_2 == 2) {
+  if (blkLockIndicator == '\x02') {
 LAB_000079b0:
     uVar4 = 0;
 LAB_00007a00:
     uVar4 = uVar4 | 0xffff;
     iVar3 = 0;
   }
-  else if (param_2 == 4) {
+  else if (blkLockIndicator == '\x04') {
 LAB_000079c0:
     uVar4 = 0xf0000;
     iVar3 = 0x10;
   }
-  else if (param_2 != 0) {
+  else if (blkLockIndicator != '\0') {
     iVar2 = 0xc;
-    if (param_2 == 3) goto LAB_000079b0;
-    if (param_2 == 5) goto LAB_000079c0;
-    if (param_2 != 6) goto LAB_00007a08;
+    if (blkLockIndicator == '\x03') goto LAB_000079b0;
+    if (blkLockIndicator == '\x05') goto LAB_000079c0;
+    if (blkLockIndicator != '\x06') goto LAB_00007a08;
     iVar2 = 8;
     uVar4 = 0xfff0000;
     goto LAB_00007a00;
   }
 LAB_00007a08:
-  uVar1 = *(uint *)(iVar2 + *param_1);
+  uVar1 = *(uint *)(iVar2 + cfg->h7fRegBase);
   if ((uVar1 & 0x80000000) != 0) {
-    *param_3 = 1;
+    *blkLockEnabled = true;
   }
-  *param_4 = (uVar1 & uVar4) >> iVar3;
+  *blkLockState = (uVar1 & uVar4) >> iVar3;
 LAB_00007a2c:
-  if (param_1[9] == 0) {
+  if (cfg->BDMEnable == 0) {
     return uVar5;
   }
                     // WARNING: Bad instruction - Truncating control flow here
@@ -5087,87 +5108,87 @@ LAB_00007a2c:
 
 
 // WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD ProgramVerify(cfg, dest, size, source, &failAddr, &failData, &failSource,
+// callback). 0x700 mismatch.
 
-undefined8
-FUN_00007a58(int param_1,ulonglong param_2,ulonglong param_3,int *param_4,undefined4 *param_5,
-            int *param_6,int *param_7,undefined *param_8)
+uint32_t bootloader_flash_program_verify
+                   (SSD_CONFIG *cfg,uint32_t dest,uint32_t size,uint32_t source,
+                   uint32_t *pFailAddress,ulonglong *pFailData,ulonglong *pFailSource,
+                   ssd_callback_t *callback)
 
 {
   int iVar1;
   int iVar2;
   uint uVar3;
-  ulonglong uVar4;
-  ulonglong uVar5;
-  undefined8 uVar6;
-  int *piVar7;
+  uint uVar4;
+  uint32_t uVar5;
   
-  uVar6 = 0;
-  if ((((param_2 | param_3) & 7) == 0) && (((uint)param_4 & 3) == 0)) {
-    uVar4 = (ulonglong)*(uint *)(param_1 + 0xc) + (ulonglong)*(uint *)(param_1 + 0x10);
-    uVar3 = *(uint *)(param_1 + 4) + *(uint *)(param_1 + 8);
-    if ((((((param_2 & 0xffffffff) < (ulonglong)*(uint *)(param_1 + 0xc)) ||
-          ((uVar4 & 0xffffffff) <= (param_2 & 0xffffffff))) ||
-         ((ulonglong)*(uint *)(param_1 + 0x10) < (param_3 & 0xffffffff))) ||
-        ((uVar4 & 0xffffffff) < (param_2 + param_3 & 0xffffffff))) &&
-       ((((param_2 & 0xffffffff) < (ulonglong)*(uint *)(param_1 + 4) ||
-         ((ulonglong)uVar3 <= (param_2 & 0xffffffff))) ||
-        (((ulonglong)*(uint *)(param_1 + 8) < (param_3 & 0xffffffff) ||
-         ((ulonglong)uVar3 < (param_2 + param_3 & 0xffffffff))))))) {
-      uVar6 = 0x200;
+  uVar5 = 0;
+  if ((((dest | size) & 7) == 0) && ((source & 3) == 0)) {
+    uVar4 = cfg->shadowRowBase + cfg->shadowRowSize;
+    uVar3 = cfg->mainArrayBase + cfg->mainArraySize;
+    if (((((dest < cfg->shadowRowBase) || (uVar4 <= dest)) || (cfg->shadowRowSize < size)) ||
+        (uVar4 < dest + size)) &&
+       (((dest < cfg->mainArrayBase || (uVar3 <= dest)) ||
+        ((cfg->mainArraySize < size || (uVar3 < dest + size)))))) {
+      uVar5 = 0x200;
     }
     else {
+      uVar3 = 0;
       uVar4 = 0;
-      uVar5 = 0;
-      if ((param_3 << 0x20) >> 0x23 != 0) {
+      if (size >> 3 != 0) {
         do {
-          piVar7 = (int *)param_2;
-          iVar1 = *piVar7;
-          iVar2 = piVar7[1];
-          if (*param_4 != iVar1 || param_4[1] != iVar2) {
-            *param_5 = piVar7;
-            *param_6 = iVar1;
-            param_6[1] = iVar2;
-            iVar1 = param_4[1];
-            uVar6 = 0x700;
-            *param_7 = *param_4;
-            param_7[1] = iVar1;
+          iVar1 = *(int *)dest;
+          iVar2 = *(int *)(dest + 4);
+          if (*(int *)source != iVar1 || *(int *)(source + 4) != iVar2) {
+            *pFailAddress = dest;
+            *(int *)pFailData = iVar1;
+            *(int *)((int)pFailData + 4) = iVar2;
+            iVar1 = *(int *)(source + 4);
+            uVar5 = 0x700;
+            *(int *)pFailSource = *(int *)source;
+            *(int *)((int)pFailSource + 4) = iVar1;
             break;
           }
-          param_2 = param_2 + 8;
-          param_4 = param_4 + 2;
-          if ((param_8 != &DAT_ffffffff) && ((uVar5 & 0xffffffff) == (uVar4 & 0xffffffff))) {
-            (*(code *)param_8)();
-            uVar4 = uVar4 + 0x50;
+          dest = dest + 8;
+          source = source + 8;
+          if ((callback != (ssd_callback_t *)&DAT_ffffffff) && (uVar4 == uVar3)) {
+            (*callback)();
+            uVar3 = uVar3 + 0x50;
           }
-          uVar5 = uVar5 + 1;
-        } while ((uVar5 & 0xffffffff) < (param_3 << 0x20) >> 0x23);
+          uVar4 = uVar4 + 1;
+        } while (uVar4 < size >> 3);
       }
     }
   }
   else {
-    uVar6 = 0x100;
+    uVar5 = 0x100;
   }
-  if (*(int *)(param_1 + 0x24) != 0) {
+  if (cfg->BDMEnable != 0) {
                     // WARNING: Bad instruction - Truncating control flow here
     halt_baddata();
   }
-  return uVar6;
+  return uVar5;
 }
 
 
 
 // WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD SetLock(cfg, lockIndicator, lockState, password). 0x800 bad indicator, 0xB00
+// password.
 
-undefined8 FUN_00007bc8(int *param_1,int param_2,int param_3,uint param_4)
+uint32_t bootloader_flash_set_lock
+                   (SSD_CONFIG *cfg,uint8_t blkLockIndicator,uint32_t blkLockState,uint32_t password
+                   )
 
 {
   int iVar1;
   uint uVar2;
   int iVar3;
   uint *puVar4;
-  undefined8 uVar5;
+  uint32_t uVar5;
   
-  if (6 < param_2) {
+  if ('\x06' < (char)blkLockIndicator) {
     uVar5 = 0x800;
     goto LAB_00007c9c;
   }
@@ -5175,38 +5196,38 @@ undefined8 FUN_00007bc8(int *param_1,int param_2,int param_3,uint param_4)
   uVar5 = 0;
   uVar2 = 0x100000;
   iVar1 = 0x14;
-  if (param_2 == 2) {
+  if (blkLockIndicator == '\x02') {
 LAB_00007bf8:
     uVar2 = 0;
 LAB_00007c48:
     uVar2 = uVar2 | 0xffff;
     iVar1 = 0;
   }
-  else if (param_2 == 4) {
+  else if (blkLockIndicator == '\x04') {
 LAB_00007c08:
     uVar2 = 0xf0000;
     iVar1 = 0x10;
   }
-  else if (param_2 != 0) {
+  else if (blkLockIndicator != '\0') {
     iVar3 = 0xc;
-    if (param_2 == 3) goto LAB_00007bf8;
-    if (param_2 == 5) goto LAB_00007c08;
-    if (param_2 != 6) goto LAB_00007c50;
+    if (blkLockIndicator == '\x03') goto LAB_00007bf8;
+    if (blkLockIndicator == '\x05') goto LAB_00007c08;
+    if (blkLockIndicator != '\x06') goto LAB_00007c50;
     iVar3 = 8;
     uVar2 = 0xfff0000;
     goto LAB_00007c48;
   }
 LAB_00007c50:
-  puVar4 = (uint *)(iVar3 + *param_1);
-  if (((*puVar4 & 0x80000000) == 0) && (*puVar4 = param_4, (*puVar4 & 0x80000000) == 0)) {
+  puVar4 = (uint *)(iVar3 + cfg->h7fRegBase);
+  if (((*puVar4 & 0x80000000) == 0) && (*puVar4 = password, (*puVar4 & 0x80000000) == 0)) {
     uVar5 = 0xb00;
   }
   else {
     *puVar4 = *puVar4 & ~uVar2;
-    *puVar4 = *puVar4 | uVar2 & param_3 << iVar1;
+    *puVar4 = *puVar4 | uVar2 & blkLockState << iVar1;
   }
 LAB_00007c9c:
-  if (param_1[9] == 0) {
+  if (cfg->BDMEnable == 0) {
     return uVar5;
   }
                     // WARNING: Bad instruction - Truncating control flow here
@@ -5216,37 +5237,40 @@ LAB_00007c9c:
 
 
 // WARNING: Control flow encountered bad instruction data
+// Freescale H7F SSD FlashErase(cfg, shadowFlag, lowBlocks, midBlocks, highBlocks, callback). 0x300
+// busy, 0x500 erase failed.
 
-undefined8
-FUN_00008510(int *param_1,int param_2,uint param_3,uint param_4,uint param_5,undefined *param_6)
+uint32_t bootloader_flash_erase
+                   (SSD_CONFIG *cfg,bool shadowFlag,uint32_t lowEnabledBlocks,
+                   uint32_t midEnabledBlocks,uint32_t highEnabledBlocks,ssd_callback_t *callback)
 
 {
   uint *puVar1;
   uint uVar2;
   uint uVar3;
   undefined4 *puVar4;
-  undefined8 uVar5;
+  uint32_t uVar5;
   
   uVar2 = DAT_c3f90004;
   if (((uVar2 >> 0x10 == 0x5554) && ((uVar2 & 0xffff) < 4)) &&
      (((uVar2 & 0xffff) != 3 ||
-      ((*(int *)(param_1[3] + 200) != 0x4c4a4f4e && (*(int *)(param_1[3] + 0xe8) != 0x4c4a4f4e))))))
-  {
+      ((*(int *)(cfg->shadowRowBase + 200) != 0x4c4a4f4e &&
+       (*(int *)(cfg->shadowRowBase + 0xe8) != 0x4c4a4f4e)))))) {
     uVar5 = 0x10;
   }
   else if (uVar2 == 0x55340000) {
     uVar5 = 0x10;
   }
   else {
-    puVar1 = (uint *)*param_1;
+    puVar1 = (uint *)cfg->h7fRegBase;
     if ((*puVar1 & 0x14) == 0) {
-      puVar4 = (undefined4 *)(param_1[3] + 0xe0);
+      puVar4 = (undefined4 *)(cfg->shadowRowBase + 0xe0);
       uVar5 = 0;
-      if (param_2 == 0) {
-        uVar2 = param_3 & 0xffffffffU >> (0x20U - param_1[5] & 0x3f) |
-                (param_4 & 0xffffffffU >> (0x20U - param_1[6] & 0x3f)) << 0x10;
-        uVar3 = param_5 & 0xffffffffU >> (0x20U - param_1[7] & 0x3f);
-        puVar4 = (undefined4 *)param_1[1];
+      if (!shadowFlag) {
+        uVar2 = lowEnabledBlocks & 0xffffffffU >> (0x20 - cfg->lowBlockNum & 0x3f) |
+                (midEnabledBlocks & 0xffffffffU >> (0x20 - cfg->midBlockNum & 0x3f)) << 0x10;
+        uVar3 = highEnabledBlocks & 0xffffffffU >> (0x20 - cfg->highBlockNum & 0x3f);
+        puVar4 = (undefined4 *)cfg->mainArrayBase;
         if (uVar2 == 0 && uVar3 == 0) goto LAB_000086c8;
         puVar1[4] = uVar2;
         puVar1[5] = uVar3;
@@ -5255,8 +5279,8 @@ FUN_00008510(int *param_1,int param_2,uint param_3,uint param_4,uint param_5,und
       *puVar4 = 0xffffffff;
       *puVar1 = *puVar1 & 0xffff3fff | 1;
       while ((*puVar1 & 0x400) == 0) {
-        if (param_6 != &DAT_ffffffff) {
-          (*(code *)param_6)();
+        if (callback != (ssd_callback_t *)&DAT_ffffffff) {
+          (*callback)();
         }
       }
       *puVar1 = *puVar1 & 0xffff3ffe;
@@ -5274,7 +5298,7 @@ FUN_00008510(int *param_1,int param_2,uint param_3,uint param_4,uint param_5,und
     }
   }
 LAB_000086c8:
-  if (param_1[9] != 0) {
+  if (cfg->BDMEnable != 0) {
                     // WARNING: Bad instruction - Truncating control flow here
     halt_baddata();
   }
