@@ -684,13 +684,6 @@ typedef uchar u8_rspeed_50rpm;
 
 typedef uint8_t u8_rspeed_125/4rpm;
 
-typedef enum enum_slip_detect_mode {
-    SLIP_DETECT_DISABLED=0,
-    SLIP_DETECT_1=1,
-    SLIP_DETECT_2=2,
-    SLIP_DETECT_3=3
-} enum_slip_detect_mode;
-
 typedef struct struct_digital_input_cfg struct_digital_input_cfg, *Pstruct_digital_input_cfg;
 
 struct struct_digital_input_cfg {
@@ -1314,22 +1307,22 @@ char[4] CAL_ecu_unlock_magic;
 undefined ips_shift_state;
 struct_variant_coding_t6e COD_base;
 uint32_t timer_main;
-undefined4 timer_main_start2;
-u32_time_100ns loop_duration_main_pretask_ticks;
-u32_time_100ns loop_duration_main_pretask_ticks_max;
+u32_time_100ns timing_ccp_background_last;
+u32_time_100ns timing_ccp_background_max;
 u32_time_100ns timing_main_loop_last;
 u32_time_100ns timing_main_loop_max;
 enum_flexcan_bus_select CAL_ccp_enable;
 undefined4 siu_rsr;
-u32_time_100ns timer_main_start1;
-u32_time_100ns timer_main_start2;
-u32_time_100ns timer_main3;
 undefined4 timer_main_start1;
+u32_time_100ns timer_main3;
+undefined4 timer_main_start2;
+u32_time_100ns timer_ccp_background_end;
+u32_time_100ns timer_ccp_background_start;
 uint8_t eeprom_update_flags;
 uint16_t main_diagnostic_flags;
-pointer free_ram_scan_ptr;
-uint32_t free_ram_count;
-bool free_ram_overrun_flag;
+void *stack_peak_addr;
+uint32_t stack_peak_usage;
+bool stack_peak_found;
 byte EMIOS_CADR4;
 uint8_t INTC_PSR+0x37;
 byte EMIOS_CBDR4;
@@ -3498,7 +3491,7 @@ uint16_t fuel_economy_instantaneous;
 uint16_t fuel_economy_avg;
 uint16_t cluster_shiftlight_rpm_offset;
 uint8_t cluster_lamp_test_state;
-enum_slip_detect_mode CAL_gsi_mode;
+uint8_t CAL_gsi_mode;
 uint8_t pwm_b3_latched_on;
 u8_count pwm_b3_phase;
 uint8_t pwm_b3_duty_pct;
@@ -6494,7 +6487,7 @@ uint8_t chlog_response_status;
 uint8_t chlog_response_cmd;
 uint8_t chlog_response_result;
 pointer diag_base_ptr;
-uint32_t flexcan_diag_tx_count;
+uint32_t ccp_background_count;
 byte fca_buffer[22].data[0];
 byte fca_buffer[22].data[1];
 bool obd_ii_tx_messages_pending;
@@ -7593,7 +7586,7 @@ undefined UNK_ffffffff;
 undefined4 siu_midr;
 undefined4 DAT_fff48018;
 
-void init(void *ctx)
+void init(void)
 
 {
   ulonglong in_MSR;
@@ -7606,11 +7599,11 @@ void init(void *ctx)
   init_clock_flash_uncached();
   init_sram_ecc();
   init_flash_biu();
-  init_spr();
-  init_debug_core();
+  init_mmu_tlb();
+  init_cache_and_stack();
   __init_registers();
   copy_data_early();
-  init_siu_ebi_segment();
+  init_hardware();
                     // WARNING: Subroutine does not return
   main();
 }
@@ -7848,16 +7841,16 @@ void init_flash_biu(void)
 
 {
   byte *dest;
-  byte *source;
+  byte *src;
   uint64_t size;
   
   size = 3;
   dest = &flash_biucr_write_stub_ram;
-  source = (byte *)flash_biucr_write_stub;
+  src = (byte *)flash_biucr_write_stub;
   do {
-    *(undefined4 *)dest = *(undefined4 *)source;
+    *(undefined4 *)dest = *(undefined4 *)src;
     dest = dest + 4;
-    source = source + 4;
+    src = src + 4;
     size = size - 1;
   } while (size != 0);
   (*(code *)&flash_biucr_write_stub_ram)();
@@ -7868,18 +7861,8 @@ void init_flash_biu(void)
 
 // WARNING: Removing unreachable block (ram,0x000404d8)
 // WARNING: Removing unreachable block (ram,0x00040508)
-// 
-// Checks whether the CPU is in a debug-capable context
-// 
-// Safely reprograms DBCR0 (Debug Control Register 0)
-// 
-// Enables specific debug features
-// 
-// Flushes / zeroes a fixed SRAM region using cache control instructions
-// 
-// 
 
-void init_debug_core(void)
+void init_cache_and_stack(void)
 
 {
   char in_spr203;
@@ -7927,7 +7910,7 @@ void copy_data_early(void)
 
 
 
-undefined4 * init_spr(void)
+undefined4 * init_mmu_tlb(void)
 
 {
   undefined8 in_r0;
@@ -7957,7 +7940,7 @@ undefined4 * init_spr(void)
 
 
 
-void init_segment_data(byte *dest,byte *src,size_t size)
+void __copy_rom_section(byte *dest,byte *src,size_t size)
 
 {
   if ((size != 0) && (dest != src)) {
@@ -7969,7 +7952,7 @@ void init_segment_data(byte *dest,byte *src,size_t size)
 
 
 
-void init_segment_bss(undefined8 param_1,undefined8 param_2)
+void __init_bss_section(undefined8 param_1,undefined8 param_2)
 
 {
   if ((int)param_2 == 0) {
@@ -7981,19 +7964,20 @@ void init_segment_bss(undefined8 param_1,undefined8 param_2)
 
 
 
-void init_segment(void)
+void __init_data(void)
 
 {
-  struct_segment_data *sd;
-  struct_segment_bss *b;
+  struct_segment_data *data_seg;
+  struct_segment_bss *bss_seg;
   
-  for (sd = segment_data;
-      ((sd->src != (undefined *)0x0 || (sd->dest != (undefined *)0x0)) || (sd->size != 0));
-      sd = sd + 1) {
-    init_segment_data(sd->dest,sd->src,sd->size);
+  for (data_seg = segment_data;
+      ((data_seg->src != (undefined *)0x0 || (data_seg->dest != (undefined *)0x0)) ||
+      (data_seg->size != 0)); data_seg = data_seg + 1) {
+    __copy_rom_section(data_seg->dest,data_seg->src,data_seg->size);
   }
-  for (b = segment_bss; (b->dest != (undefined *)0x0 || (b->size != 0)); b = b + 1) {
-    init_segment_bss(b->dest,b->size);
+  for (bss_seg = segment_bss; (bss_seg->dest != (undefined *)0x0 || (bss_seg->size != 0));
+      bss_seg = bss_seg + 1) {
+    __init_bss_section(bss_seg->dest,bss_seg->size);
   }
   return;
 }
@@ -8206,19 +8190,19 @@ void set_spr_IVOR2(void)
 
 
 
-void init_siu_ebi_segment(void)
+void init_hardware(void)
 
 {
-  init_siu();
+  siu_init_clkout_engclk();
   init_siu_pcr();
-  init_ebi_chip_selects();
-  init_segment();
+  init_ebi();
+  __init_data();
   return;
 }
 
 
 
-void init_siu(void)
+void siu_init_clkout_engclk(void)
 
 {
   siu_pcr[0xd6] = 0;
@@ -8244,18 +8228,18 @@ void init_siu_pcr(void)
 
 
 
-void init_ebi_chip_selects(void)
+void init_ebi(void)
 
 {
-  init_ebi1(0,0,0,0,0,0x800,0,0);
-  init_ebi_br0(0,0x3ff80000,0,0x40,0,0,2,1);
-  init_ebi_or0(0,0xfffffffffff80000,0,0);
-  init_ebi_br0(1,0x20000000,0,0,0,0,2,1);
-  init_ebi_or0(1,0xffffffffffc00000,0x40,0);
-  init_ebi_br0(2,0x20800000,0,0x40,0,0,2,0);
-  init_ebi_or0(2,0xfffffffffff80000,0x40,2);
-  init_ebi_br0(3,0x30000000,0,0x40,0,0,0,0);
-  init_ebi_or0(3,0xfffffffffff80000,0x40,2);
+  ebi_write_mcr(0,0,0,0,0,0x800,0,0);
+  ebi_write_base_register(0,0x3ff80000,0,0x40,0,0,2,1);
+  ebi_write_option_register(0,0xfffffffffff80000,0,0);
+  ebi_write_base_register(1,0x20000000,0,0,0,0,2,1);
+  ebi_write_option_register(1,0xffffffffffc00000,0x40,0);
+  ebi_write_base_register(2,0x20800000,0,0x40,0,0,2,0);
+  ebi_write_option_register(2,0xfffffffffff80000,0x40,2);
+  ebi_write_base_register(3,0x30000000,0,0x40,0,0,0,0);
+  ebi_write_option_register(3,0xfffffffffff80000,0x40,2);
   return;
 }
 
@@ -8308,8 +8292,8 @@ void init_siu_pcr3(ushort param_1,ushort param_2,ushort param_3,ushort param_4,u
 
 
 
-void init_ebi1(uint param_1,uint param_2,uint param_3,uint param_4,uint param_5,uint param_6,
-              uint param_7,uint param_8)
+void ebi_write_mcr(uint param_1,uint param_2,uint param_3,uint param_4,uint param_5,uint param_6,
+                  uint param_7,uint param_8)
 
 {
   DAT_c3f84000 = param_8 | param_7 | param_6 | param_5 | param_4 | param_3 | param_1 | param_2;
@@ -8318,8 +8302,9 @@ void init_ebi1(uint param_1,uint param_2,uint param_3,uint param_4,uint param_5,
 
 
 
-void init_ebi_br0(uint param_1,uint param_2,uint param_3,uint param_4,uint param_5,uint param_6,
-                 uint param_7,uint param_8)
+void ebi_write_base_register
+               (uint param_1,uint param_2,uint param_3,uint param_4,uint param_5,uint param_6,
+               uint param_7,uint param_8)
 
 {
   *(uint *)(&DAT_c3f84010 + (param_1 & 0xff) * 8) =
@@ -8329,7 +8314,7 @@ void init_ebi_br0(uint param_1,uint param_2,uint param_3,uint param_4,uint param
 
 
 
-void init_ebi_or0(uint param_1,uint param_2,uint param_3,uint param_4)
+void ebi_write_option_register(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   *(uint *)(&DAT_c3f84014 + (param_1 & 0xff) * 8) = param_4 | param_2 | param_3;
@@ -9185,11 +9170,11 @@ void main(void)
     knock_dsp_mode3_fft_128point();
     watchdog_retrigger();
     read_serial_peripherals();
-    timer_main_start1 = etpu_mcr_addr[9];
+    timer_ccp_background_start = etpu_mcr_addr[9];
     if (CAL_ccp_enable != CANBUS_DISABLE) {
       flexcan_diagnostics_tx();
     }
-    timer_main_start2 = etpu_mcr_addr[9];
+    timer_ccp_background_end = etpu_mcr_addr[9];
     adc_sample();
     obd_ii_status_latch_update();
     obd_ii_update_states();
@@ -9241,17 +9226,17 @@ void main(void)
     if ((int)timing_main_loop_max < (int)timing_main_loop_last) {
       timing_main_loop_max = timing_main_loop_last;
     }
-    if ((int)timer_main_start2 < (int)timer_main_start1) {
-      iVar4 = 0xffffff - timer_main_start1;
+    if ((int)timer_ccp_background_end < (int)timer_ccp_background_start) {
+      iVar4 = 0xffffff - timer_ccp_background_start;
     }
     else {
-      iVar4 = -timer_main_start1;
+      iVar4 = -timer_ccp_background_start;
     }
-    loop_duration_main_pretask_ticks = timer_main_start2 + iVar4;
+    timing_ccp_background_last = timer_ccp_background_end + iVar4;
     uVar2 = main_diagnostic_flags;
     diag_flags = 0x2ef0;
-    if ((int)loop_duration_main_pretask_ticks_max < (int)loop_duration_main_pretask_ticks) {
-      loop_duration_main_pretask_ticks_max = loop_duration_main_pretask_ticks;
+    if ((int)timing_ccp_background_max < (int)timing_ccp_background_last) {
+      timing_ccp_background_max = timing_ccp_background_last;
     }
   } while( true );
 }
@@ -9261,8 +9246,8 @@ void main(void)
 void freeram_fill_0x55(void)
 
 {
-  free_ram_scan_ptr = &flash_biucr_write_stub_ram;
-  free_ram_count = 0;
+  stack_peak_addr = &flash_biucr_write_stub_ram;
+  stack_peak_usage = 0;
   memset_and_return(&flash_biucr_write_stub_ram,0x55555555,0xe00);
   return;
 }
@@ -9272,21 +9257,22 @@ void freeram_fill_0x55(void)
 void freeram_counter(void)
 
 {
-  if ((((*(int *)free_ram_scan_ptr == 0x55555555) && (*(int *)(free_ram_scan_ptr + 4) == 0x55555555)
-       ) && (*(int *)(free_ram_scan_ptr + 8) == 0x55555555)) &&
-     (*(int *)(free_ram_scan_ptr + 0xc) == 0x55555555)) {
-    if (!free_ram_overrun_flag) {
-      free_ram_scan_ptr = free_ram_scan_ptr + 0x10;
+  if ((((*(int *)stack_peak_addr == 0x55555555) &&
+       (*(int *)((int)stack_peak_addr + 4) == 0x55555555)) &&
+      (*(int *)((int)stack_peak_addr + 8) == 0x55555555)) &&
+     (*(int *)((int)stack_peak_addr + 0xc) == 0x55555555)) {
+    if (!stack_peak_found) {
+      stack_peak_addr = (void *)((int)stack_peak_addr + 0x10);
     }
   }
   else {
-    free_ram_overrun_flag = true;
-    free_ram_scan_ptr = free_ram_scan_ptr + -0x10;
+    stack_peak_found = true;
+    stack_peak_addr = (void *)((int)stack_peak_addr + -0x10);
   }
-  free_ram_count =
+  stack_peak_usage =
        (uint32_t)
-       (((0x40010000 - ZEXT48(free_ram_scan_ptr) & 0xffffff) * 0x100 -
-         (0x40010000 - ZEXT48(free_ram_scan_ptr)) & 0xffffffff) / 0x1000);
+       (((0x40010000 - ZEXT48(stack_peak_addr) & 0xffffff) * 0x100 -
+         (0x40010000 - ZEXT48(stack_peak_addr)) & 0xffffffff) / 0x1000);
   return;
 }
 
@@ -19459,12 +19445,12 @@ void cluster_data_send_100ms(void)
   }
   else {
     cluster_flags = cluster_flags | 8;
-    if (SLIP_DETECT_2 < CAL_gsi_mode) {
+    if (2 < CAL_gsi_mode) {
       cluster_indicator_flags = cluster_indicator_flags | 0x20;
     }
   }
   _cluster_flags = cluster_flags;
-  if (((gsi_flags & 0x40) != 0) && (SLIP_DETECT_2 < CAL_gsi_mode)) {
+  if (((gsi_flags & 0x40) != 0) && (2 < CAL_gsi_mode)) {
     cluster_indicator_flags = cluster_indicator_flags | 0x80;
   }
   cluster_flags = cluster_flags & 0xef;
@@ -46913,7 +46899,7 @@ void noop4(void)
 void flexcan_diagnostics_tx(void)
 
 {
-  flexcan_diag_tx_count = flexcan_diag_tx_count + 1;
+  ccp_background_count = ccp_background_count + 1;
   chlog_checksum_step();
   return;
 }
@@ -57007,9 +56993,8 @@ bool gsi_enabled(void)
                     // Default value for CAL_slip_detect_mode is 0x2, ENABLED
                     // COD_VIN[9] is > 'F'
                     // 
-  if (((CAL_gsi_mode == SLIP_DETECT_DISABLED) ||
-      (((byte)COD_base.vin[9] < 'F' && (CAL_gsi_mode < SLIP_DETECT_3)))) ||
-     (((COD_base.COD[0] >> 0xd & 7) == 1 && (CAL_gsi_mode == SLIP_DETECT_1)))) {
+  if (((CAL_gsi_mode == '\0') || (((byte)COD_base.vin[9] < 'F' && (CAL_gsi_mode < 3)))) ||
+     (((COD_base.COD[0] >> 0xd & 7) == 1 && (CAL_gsi_mode == '\x01')))) {
     rv = false;
   }
   else {
@@ -57107,8 +57092,8 @@ void gear_shift_indicator_update(void)
     }
     if (((((byte)(car_current_gear - GEAR_1) < 6) && (_carspeed3 != 0)) &&
         (engine_state_failure_flags == 0)) &&
-       ((((COD_base.COD[0] >> 0xd & 7) != 1 || (ips_shift_exec_state != '\0')) ||
-        (SLIP_DETECT_3 < CAL_gsi_mode)))) {
+       ((((COD_base.COD[0] >> 0xd & 7) != 1 || (ips_shift_exec_state != '\0')) || (3 < CAL_gsi_mode)
+        ))) {
       if ((COD_base.COD[0] >> 0xd & 7) == 1) {
         _tc_activate_speed = 0;
       }

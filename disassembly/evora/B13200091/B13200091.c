@@ -490,12 +490,17 @@ struct struct_tps_shaping_flags {
     enum enum_tps_shaping_current_input current_input;
     enum enum_tps_shaping_state state;
     byte debounce;
-    uint8_t decrement_rate;
-    uint32_t increment_rate;
-    uint32_t accum_timer;
+    int8_t decrement_rate; // signed step down
+    int8_t increment_rate; // signed step up; only this byte is used
+    undefined field5_0x5;
+    undefined field6_0x6;
+    undefined field7_0x7;
+    int32_t accum_timer; // signed compares; 0xFFFF = disabled
     uint16_t curr_threshold;
     uint16_t threshold_0;
     uint16_t threshold_2;
+    undefined field12_0x12;
+    undefined field13_0x13;
 };
 
 typedef uint32_t u32_time_100ms;
@@ -541,6 +546,23 @@ typedef uint8_t u8_time_5s;
 typedef uint8_t u8_rspeed_-128;
 
 typedef uint8_t u8_angle_720/256deg;
+
+typedef struct struct_obd_iumpr_monitor struct_obd_iumpr_monitor, *Pstruct_obd_iumpr_monitor;
+
+struct struct_obd_iumpr_monitor {
+    uint16_t denominator;
+    uint8_t denominator_blocked;
+    undefined field2_0x3;
+    uint16_t numerator;
+    uint8_t numerator_blocked;
+    undefined field5_0x7;
+    uint16_t ratio;
+    uint8_t pending_a;
+    uint8_t pending_b;
+    uint16_t monitor_id;
+    uint8_t group;
+    undefined field11_0xf;
+};
 
 typedef struct cluster_data cluster_data, *Pcluster_data;
 
@@ -972,6 +994,45 @@ typedef uint8_t u8_accel_1/100g;
 
 typedef uint8_t u8_dutycycle_100/65280;
 
+typedef struct struct_ips_speed_match_pid struct_ips_speed_match_pid, *Pstruct_ips_speed_match_pid;
+
+struct struct_ips_speed_match_pid {
+    uint16_t *p_gain;
+    uint16_t *i_gain;
+    uint16_t *d_gain;
+    int16_t *p_term_max;
+    int16_t *p_term_min;
+    int16_t *i_term_max;
+    int16_t *i_term_min;
+    int16_t *d_term_max;
+    int16_t *d_term_min;
+    int16_t *output_max;
+    int16_t *output_min;
+    uint16_t *i_error_window;
+    int16_t error;
+    int16_t target;
+    int16_t actual;
+    int16_t actual_prev;
+    int16_t p_term;
+    int16_t d_term;
+    int32_t i_accum;
+    int16_t i_term;
+    int16_t output;
+    uint8_t *i_reset;
+    uint8_t integrator_reset_request;
+    undefined field23_0x49;
+    undefined field24_0x4a;
+    undefined field25_0x4b;
+    uint8_t *d_sample_ticks;
+    uint16_t d_tick_counter;
+    undefined field28_0x52;
+    undefined field29_0x53;
+    int8_t *p_shift;
+    int8_t *d_shift;
+    int8_t *i_shift;
+    uint8_t *enable;
+};
+
 typedef uint16_t u16_mass_100ug;
 
 typedef uint8_t u8_accel_1/255g;
@@ -1150,7 +1211,7 @@ undefined2 bootloader_can_arb_id;
 undefined2 bootloader_can_diag_write_ptr;
 undefined2 bootloader_can_diag_read_ptr;
 uint8_t coding_cmd;
-uint8_t lea_init_status_flags;
+uint32_t lea_init_status_flags;
 bool accel_pedal_track_d_selected;
 undefined2 DAT_400024ac;
 undefined1 DAT_400024ae;
@@ -1198,16 +1259,16 @@ char[31] ECU_type;
 undefined4 bootloader_flash_programming_addr;
 uint32_t bootload_download_address_region;
 ushort DAT_400020a0;
+uint32_t flash_verify_fail_source;
+uint32_t flash_verify_fail_data;
 uint16_t gear_change_flags;
-ushort DAT_40001c90;
-undefined DAT_40001888;
-undefined DAT_40001890;
 undefined DAT_40001894;
-undefined2 ign_off_main_relay_hold_timer;
 undefined1 DAT_400018b4;
+undefined2 ign_off_main_relay_hold_timer;
 undefined2 DAT_400020a6;
 undefined DAT_ffff8042;
 undefined DAT_ffff8044;
+uint8_t snapshot_stream_frame_index;
 undefined1 acis_state;
 uint32_t fan_coolant_flags;
 undefined DAT_00007cc8;
@@ -1254,8 +1315,8 @@ undefined DAT_ffff80c8;
 uint8_t siu_gpdo+0xc6;
 uint8_t siu_gpdi+0xc6;
 uint8_t siu_gpdo+0xce;
+undefined4 REG_SIU_ECCR;
 uint16_t siu_pcr[214];
-undefined4 DAT_c3f90984;
 undefined DAT_ffff80cc;
 uint8_t siu_gpdo+0xd1;
 uint8_t siu_gpdo+0x16;
@@ -1272,7 +1333,7 @@ enum_vin_type vin_type;
 undefined DAT_ffff8020;
 undefined DAT_ffffffff;
 undefined4 DAT_c3f90004;
-undefined4 FLASH_BIUAPR;
+undefined4 REG_FLASH_BIUAPR;
 undefined4 DAT_c3f90010;
 undefined4 DAT_c3fd8b00;
 undefined4 DAT_000bdc50;
@@ -1388,17 +1449,7 @@ uint32_t EQADC_MCR;
 uint32_t EQADC_FISR5;
 uint32_t EQADC_NMSFR;
 uint32_t EQADC_ETDFR;
-undefined4 DAT_40002a48;
-undefined4 DAT_40002a4c;
-undefined4 DAT_40002a50;
-undefined4 DAT_40002a54;
-undefined4 DAT_40002a58;
-undefined4 DAT_40002a5c;
-undefined4 DAT_40002a60;
-undefined4 DAT_40002a64;
-undefined4 DAT_40002a68;
-undefined4 DAT_40002a6c;
-undefined4 DAT_40002a70;
+uint32_t[11] eqadc_cfifo4_commands;
 undefined4 DAT_400029a8;
 undefined4 DAT_400029ac;
 undefined4 DAT_400029b0;
@@ -1513,18 +1564,20 @@ undefined2 ignition_on_flags;
 undefined1 flash_erase_pending_flags;
 char[4] CAL_ecu_unlock_magic;
 struct_variant_coding_t6e COD_base;
-undefined ips_shift_state;
+struct_ips_speed_match_pid ips_speed_match_pid;
 enum_flexcan_bus_select CAL_ccp_enable;
 undefined1 eeprom_update_flags;
 undefined2 main_diagnostic_flags;
 undefined4 siu_rsr;
 undefined4 timer_main_start1;
-u32_time_100ns loop_duration_main_pretask_ticks_max;
+u32_time_100ns timer_ccp_background_start;
+u32_time_100ns timer_ccp_background_end;
+u32_time_100ns timing_ccp_background_max;
 undefined4 timer_main_start2;
 undefined4 timer_main;
-u32_time_100ns loop_duration_main_pretask_ticks;
-undefined4 loop_duration_main_ticks_unknown;
-undefined4 loop_duration_main_ticks_unknown2;
+u32_time_100ns timing_ccp_background_last;
+u32_time_100ns timing_main_loop_max;
+u32_time_100ns timing_main_loop_last;
 undefined4 timer_main3;
 uint32_t stack_peak_usage;
 void *stack_peak_addr;
@@ -1659,8 +1712,8 @@ u8_factor_1/255 obd_P0128_heat_weight;
 undefined1 dfco_pedal_ramp_step_interval;
 u16_mass_g maf_accumulated_2;
 uint32_t[12] task_end_timestamps;
-undefined4 etpu_elapsed_min_ticks;
-undefined4 etpu_elapsed_max_captured_ticks;
+undefined4 isr_period_min_ticks;
+undefined4 isr_period_max_ticks;
 undefined2 revlimit_state_flags;
 uint8_t[10] flexcan_timeslot_timer;
 undefined1 paddle_shift_flags;
@@ -1689,10 +1742,9 @@ undefined2 maf_voltage_buffer_head;
 u8_count CAL_sensor_map_avg_window_size;
 u16_voltage_5/1023v[32] map_voltage_buffer;
 undefined2 map_voltage_buffer_index;
-short DAT_40002ae0;
 u16_rspeed_rpm engine_speed_delta100ms;
-u16_rspeed_rpm[4] engine_speed_history_500ms;
-undefined DAT_40002d00;
+u16_rspeed_rpm[5] engine_speed_history_500ms;
+short[6] ign_dwell_start_angle;
 int[6] ign_adv_scheduled_angle;
 short[6] ign_angle_normalized;
 int[6] ign_volt_comp_angle_per_cyl;
@@ -1866,7 +1918,7 @@ undefined4 misfire_condition_flags;
 char DAT_4000161c;
 byte DAT_4000161d;
 char DAT_400016c5;
-undefined DAT_000bdd08;
+ushort[32] maf_map_sample_angle_table;
 u16_voltage_5/1023v sensor_adc_coolant;
 u8_temp_5/8-40c[34] CAL_sensor_coolant_scaling;
 u8_count torque_cut_level_prev;
@@ -1927,17 +1979,17 @@ uint16_t siu_pcr[102];
 uint16_t siu_pcr[103];
 undefined4 DAT_fff94000;
 undefined4 DAT_fff98000;
-undefined1 DAT_40002c8f;
-undefined1 DAT_40002c90;
-undefined1 DAT_40002c8d;
-undefined1 DAT_40002c8a;
+uint8_t relay_driver_spi_rx_lo;
+uint8_t relay_driver_spi_rx_hi;
+uint8_t injector_driver_spi_diag_lo;
+uint8_t injector_driver_spi_diag_hi;
 undefined4 DAT_fff98038;
-undefined1 DAT_40002c8e;
 undefined4 DAT_fff9800c;
 undefined4 DAT_fff9802c;
-undefined1 DAT_40002c8c;
-undefined1 DAT_40002c8b;
+uint8_t output_driver_spi_diag_0;
 undefined4 DAT_fff98034;
+uint8_t output_driver_spi_diag_1;
+uint8_t output_driver_spi_diag_2;
 byte DAT_40001380;
 char DAT_400016d1;
 byte DAT_400016d0;
@@ -2537,15 +2589,15 @@ undefined DAT_c3fc89fc;
 undefined DAT_c3fcc000;
 undefined DAT_c3fd0000;
 undefined DAT_c3fc0404;
-undefined1 DAT_40001864;
-undefined4 DAT_40001848;
-undefined2 DAT_40001828;
-undefined4 DAT_40001850;
-undefined DAT_4000184c;
-undefined DAT_40001854;
-undefined DAT_40001858;
-undefined DAT_4000185c;
-undefined DAT_40001860;
+uint32_t etpu_ch3_p01;
+uint32_t etpu_ch3_p15_period;
+uint8_t etpu_ch3_p14;
+uint32_t etpu_ch3_p11;
+uint32_t etpu_ch3_p0d;
+uint32_t etpu_ch3_p05;
+uint8_t etpu_ch3_p00;
+uint32_t etpu_ch3_freq;
+uint16_t etpu_ch3_period_div10;
 char[32] LEA_base;
 uint32_t LEA_crc_core;
 uint32_t LEA_crc_full;
@@ -3368,12 +3420,12 @@ uint8_t LEA_tps_fault_log_count;
 uint16_t diag_lea_reset_trigger;
 undefined *PTR_flash_driver_init_40002578;
 undefined4 DAT_40001880;
+uint32_t flash_verify_fail_addr;
 int DAT_400005ec;
 int DAT_400018a4;
 int DAT_400018a0;
 pointer PTR_FLASH_MCR_400005e8;
 undefined DAT_40001884;
-undefined DAT_40001898;
 undefined UNK_ffff801c;
 undefined4 flash_saved_sll_slms_mask;
 undefined4 flash_saved_lml_hbl_hi_mask;
@@ -3996,7 +4048,7 @@ char DAT_40001a9f;
 char DAT_40001a9c;
 u8_count CAL_obd_ii_similar_cond_warmup_cycles;
 uint8_t CAL_sensor_baro_sensor_failure_fallback;
-undefined1 DAT_40001ac0;
+char[5] obd_ii_dtc_text;
 u16_time_100ms CAL_obd_ii_drive_cycle_runtime;
 u16_time_100ms CAL_obd_ii_gd_speed_time;
 undefined1 DAT_40001ad0;
@@ -4827,9 +4879,8 @@ undefined2 DAT_40001d18;
 u8_rspeed_125/4+500rpm[8] CAL_misfire_cat_damage_limit_X_rpm;
 u8_load_4mg/stroke[8] CAL_misfire_cat_damage_limit_Y_load;
 u8_factor_1/1023 CAL_misfire_inhibit_tps_rate_neg;
-undefined2 DAT_40005a00;
-undefined2 misfire_threshold_current_window;
 undefined2 DAT_40005a0c;
+undefined2 misfire_threshold_current_window;
 u8_count CAL_misfire_emissions_limit;
 undefined1 misfire_emissions_limit;
 u8_load_4mg/stroke misfire_detect_min_load;
@@ -4838,6 +4889,7 @@ u8_load_4mg/stroke[10] CAL_misfire_detect_min_load_manual;
 u8_obd2level_t6 CAL_obd_ii_P1301;
 u8_obd2level_t6 CAL_obd_ii_P1302;
 u8_factor_1/1023 CAL_misfire_inhibit_tps_rate_declutched;
+ushort[6] misfire_cat_share_per_cyl;
 u8_count CAL_obd_ii_P1301_debounce_count;
 u8_count obd_ii_P1301_debounce_counter;
 uint16_t[2] obd_ii_misfires_cat_damage_per_bank;
@@ -4877,22 +4929,16 @@ u16_rspeed_rpm[16] CAL_misfire_base_threshold_manual_X_rpm;
 undefined2 obd_ii_max_misfire_results_emissions;
 byte DAT_40001cce;
 ushort DAT_40005a0c;
-ushort DAT_40005a00;
 short DAT_40000678;
 ushort DAT_40005a0e;
-ushort DAT_40005a02;
 short DAT_4000067a;
 ushort DAT_40005a10;
-ushort DAT_40005a04;
 short DAT_4000067c;
 ushort DAT_40005a12;
-ushort DAT_40005a06;
 short DAT_4000067e;
 ushort DAT_40005a14;
-ushort DAT_40005a08;
 short DAT_40000680;
 ushort DAT_40005a16;
-ushort DAT_40005a0a;
 short DAT_40000682;
 u8_count CAL_obd_ii_P0301_debounce_count;
 u8_count obd_ii_P0301_debounce_counter;
@@ -4920,7 +4966,7 @@ wheelspeeds_int misfire_wheel_speed_filt;
 u16_speed_1/100kph CAL_misfire_rough_road_deviation_threshold;
 wheelspeeds_int misfire_wheel_speed_filt_x256;
 u16_speed_1/100kph CAL_misfire_rough_road_speed_min;
-byte[8] obd_resp;
+uint8_t[128] obd_resp;
 undefined2 obd_resp_length;
 undefined1 DAT_40001d50;
 undefined1 DAT_40001d51;
@@ -4943,16 +4989,16 @@ byte[4] obd_ii_mode22_supported_pids_20_40;
 byte[4] obd_ii_mode22_supported_pids_40_60;
 byte[4] obd_ii_mode22_supported_pids_60_80;
 undefined2 obd_ii_fuel_learn_timer;
-byte DAT_40001d50;
-byte DAT_40001d51;
+uint8_t DAT_40001d50;
+uint8_t DAT_40001d51;
 undefined2 obd_ii_o2_precat_diag_timer_bank1;
-byte DAT_40001d54;
-byte DAT_40001d55;
-byte DAT_40001d58;
-byte DAT_40001d59;
+uint8_t DAT_40001d54;
+uint8_t DAT_40001d55;
+uint8_t DAT_40001d58;
+uint8_t DAT_40001d59;
 u16_angle_1/4deg obd_ii_vvt_exhaust_target;
-byte DAT_40001d5c;
-byte DAT_40001d5d;
+uint8_t DAT_40001d5c;
+uint8_t DAT_40001d5d;
 undefined2 obd_ii_o2_precat_diag_timer_bank2;
 char[32] CAL_prog_version;
 u16_torque_nm torque_net_engine_combustion;
@@ -5022,31 +5068,31 @@ undefined1 DAT_40001d74;
 undefined1 DAT_40001d75;
 undefined1 DAT_40001d76;
 undefined1 DAT_40001d77;
-byte DAT_40001d60;
+uint8_t DAT_40001d60;
 u16_time_5ms CAL_obd_ii_o2_slow_response_limit_lean_to_rich;
-byte DAT_40001d61;
-byte DAT_40001d62;
-byte DAT_40001d63;
-byte DAT_40001d64;
-byte DAT_40001d65;
-byte DAT_40001d66;
-byte DAT_40001d67;
-byte DAT_40001d68;
-byte DAT_40001d69;
-byte DAT_40001d6a;
-byte DAT_40001d6b;
-byte DAT_40001d6c;
-byte DAT_40001d6d;
-byte DAT_40001d6e;
-byte DAT_40001d6f;
-byte DAT_40001d70;
-byte DAT_40001d71;
-byte DAT_40001d72;
-byte DAT_40001d73;
-byte DAT_40001d74;
-byte DAT_40001d75;
-byte DAT_40001d76;
-byte DAT_40001d77;
+uint8_t DAT_40001d61;
+uint8_t DAT_40001d62;
+uint8_t DAT_40001d63;
+uint8_t DAT_40001d64;
+uint8_t DAT_40001d65;
+uint8_t DAT_40001d66;
+uint8_t DAT_40001d67;
+uint8_t DAT_40001d68;
+uint8_t DAT_40001d69;
+uint8_t DAT_40001d6a;
+uint8_t DAT_40001d6b;
+uint8_t DAT_40001d6c;
+uint8_t DAT_40001d6d;
+uint8_t DAT_40001d6e;
+uint8_t DAT_40001d6f;
+uint8_t DAT_40001d70;
+uint8_t DAT_40001d71;
+uint8_t DAT_40001d72;
+uint8_t DAT_40001d73;
+uint8_t DAT_40001d74;
+uint8_t DAT_40001d75;
+uint8_t DAT_40001d76;
+uint8_t DAT_40001d77;
 o2_narrowband_threshold CAL_o2_threshold_postcat;
 u16_time_5ms CAL_obd_ii_o2_lean_period_excess_max;
 u16_time_5ms CAL_obd_ii_o2_rich_period_excess_max;
@@ -5276,7 +5322,6 @@ u8_count CAL_obd_ii_P0133_debounce_count;
 ushort DAT_40001e40;
 ushort DAT_40001e44;
 ushort DAT_40001e46;
-byte DAT_40002c8e;
 ushort DAT_40001e48;
 short DAT_40001e6e;
 u8_count obd_ii_P1113_debounce_counter;
@@ -5676,10 +5721,10 @@ undefined1 DAT_40001fd1;
 undefined1 DAT_40001fd2;
 undefined1 DAT_40001fd3;
 byte[4] obd_ii_set_mode2f_supported_pids_180_200;
-byte DAT_40001fc4;
-byte DAT_40001fc5;
-byte DAT_40001fc6;
-byte DAT_40001fc7;
+uint8_t DAT_40001fc4;
+uint8_t DAT_40001fc5;
+uint8_t DAT_40001fc6;
+uint8_t DAT_40001fc7;
 uint DAT_40001fb8;
 u16_time_5ms DAT_40001fd8;
 u16_time_5ms DAT_40001fda;
@@ -5687,18 +5732,18 @@ u16_time_5ms DAT_40001fdc;
 u16_time_5ms DAT_40001fde;
 u16_time_5ms DAT_40001fe0;
 u16_time_5ms DAT_40001fe2;
-byte DAT_40001fc8;
-byte DAT_40001fc9;
-byte DAT_40001fca;
-byte DAT_40001fcb;
-byte DAT_40001fcc;
-byte DAT_40001fcd;
-byte DAT_40001fce;
-byte DAT_40001fcf;
-byte DAT_40001fd0;
-byte DAT_40001fd1;
-byte DAT_40001fd2;
-byte DAT_40001fd3;
+uint8_t DAT_40001fc8;
+uint8_t DAT_40001fc9;
+uint8_t DAT_40001fca;
+uint8_t DAT_40001fcb;
+uint8_t DAT_40001fcc;
+uint8_t DAT_40001fcd;
+uint8_t DAT_40001fce;
+uint8_t DAT_40001fcf;
+uint8_t DAT_40001fd0;
+uint8_t DAT_40001fd1;
+uint8_t DAT_40001fd2;
+uint8_t DAT_40001fd3;
 uint16_t CAL_obd_ii_mode2f_injector_test_pulse_10us;
 undefined1 DAT_40001fe6;
 u16_time_5ms CAL_obd_ii_mode2f_injector_test_duration;
@@ -5728,31 +5773,23 @@ byte DAT_40001440;
 u8_temp_5/8-40c CAL_coolant_temp_threshold_2;
 undefined2 DAT_40000e28;
 undefined1 DAT_40001441;
-undefined2 DAT_40005c90;
 u8_tempdelta_5/8c CAL_obd_ii_cat_monitor_coolant_min_above_iat;
-undefined1 DAT_40005c92;
 u16_time_100ms CAL_obd_cat_monitor_init_counter_2;
-undefined2 DAT_40005c94;
-undefined1 DAT_40005c96;
 u16_time_100ms CAL_obd_ii_cat_monitor_window_time;
-undefined1 DAT_40005c9a;
 u16_time_100ms CAL_obd_ii_cat_monitor_stable_time;
-undefined1 DAT_40005c9b;
-undefined2 DAT_40005c9c;
-undefined1 DAT_40005c9e;
 u16_time_100ms CAL_obd_ii_cat_monitor_run_time_min;
+struct_obd_iumpr_monitor[19] obd_iumpr_monitor;
 short DAT_40001ff6;
-short DAT_40001ffa;
-short DAT_40001ff8;
-pointer PTR_LEA_obd_ii_P0133_flags_40000e50;
-u16_pressure_mbar CAL_obd_ii_cat_unknown3;
-u8_temp_5/8-40c CAL_obd_ii_unknown5;
 u8_temp_5/8-40c CAL_obd_ii_cat_unknown11;
+short DAT_40001ffa;
 u8_temp_5/8-40c CAL_obd_ii_cat_unknown10;
 u16_time_5ms CAL_obd_ii_cat_unknown2;
+short DAT_40001ff8;
+pointer PTR_LEA_obd_ii_P0133_flags_40000e50;
 u8_speed_kph CAL_obd_ii_cat_unknown6;
 u8_speed_kph CAL_obd_ii_cat_unknown9;
-undefined2 DAT_40005c98;
+u16_pressure_mbar CAL_obd_ii_cat_unknown3;
+u8_temp_5/8-40c CAL_obd_ii_unknown5;
 undefined DAT_40005c50;
 undefined DAT_40005c56;
 ushort DAT_40002010;
@@ -6235,7 +6272,7 @@ u16_factor_1/1023 CAL_tps_warmup_max;
 u16_factor_1/1023 tps_max_during_warmup;
 uint16_t siu_pcr[185];
 uint16_t siu_pcr[187];
-int *PTR_40005e30;
+struct_adc_smoothing_state tps_filter_c_smoothing_state;
 struct_adc_smoothing_state tps_track_a_smoothing_state;
 struct_adc_smoothing_state tps_track_b_smoothing_state;
 u8_temp_5/8-40c CAL_temp_engine_air_threshold;
@@ -6419,18 +6456,11 @@ uint32_t fca_buffer[24].arb_id;
 uint32_t fcc_buffer[14].arb_id;
 uint fca_buffer[24].code_and_timestamp;
 uint fcc_buffer[14].code_and_timestamp;
-undefined1 ccp_crm_frame;
-undefined1 queue_head;
-undefined1 queue_len;
-undefined1 DAT_40006537;
-undefined1 DAT_40006538;
-undefined1 DAT_40006539;
-undefined1 DAT_4000653a;
-undefined1 DAT_4000653b;
-undefined1 DAT_4000653c;
-undefined1 DAT_4000653d;
-undefined1 queue_buffer;
-undefined4 DAT_4000652c;
+uint8_t[8] ccp_crm_frame;
+uint8_t queue_head;
+uint8_t queue_len;
+uint8_t[960] queue_buffer;
+uint32_t[2] ccp_mta;
 undefined ccp_daq_lists;
 undefined2 DAT_40006b9c;
 undefined2 DAT_40006b9e;
@@ -6438,14 +6468,7 @@ undefined1 DAT_40006ba0;
 undefined1 DAT_40006ba1;
 undefined1 DAT_40006ba2;
 ushort DAT_4000838e;
-byte *DAT_40006530;
-undefined DAT_40006524;
 undefined1 DAT_40006529;
-undefined1 DAT_40006521;
-byte DAT_40006522;
-undefined1 DAT_40006523;
-undefined4 DAT_40006524;
-undefined1 *DAT_40006530;
 undefined4 *DAT_400068f8;
 undefined2 DAT_4000838e;
 undefined4 DAT_400016d8;
@@ -6635,7 +6658,7 @@ byte fca_buffer[6].data[1];
 byte fca_buffer[6].data[2];
 byte fca_buffer[6].data[3];
 undefined4 DAT_400022c4;
-undefined DAT_40001c90;
+uint8_t uint8_t_40001c91;
 undefined1 DAT_40001410;
 undefined1 DAT_400022aa;
 undefined1 DAT_40001411;
@@ -7220,8 +7243,8 @@ uint16_t[2] CAL_ecu_gear_long_ratio_topgear;
 uint16_t[2] CAL_ecu_gear_close_ratio_topgear;
 uint16_t[10] CAL_ecu_gear_long_ratio;
 byte[8] staged_cod_payload;
-undefined coding_cmd_inline_buf;
-undefined PTR_DAT_40001508;
+byte[8] coding_cmd_inline_buf;
+uint8_t ecu_configuration_valid;
 u8_rspeed_2rpm[7] CAL_revlimit_trim_per_gear;
 uint8_t[7] CAL_revlimit_trim_per_gear_X_gear;
 u8_rspeed_2rpm revlimit_gear_offset;
@@ -7357,12 +7380,8 @@ uint16_t CAL_ips_speed_match_p_gain;
 i16_torque_nm CAL_torque_estimate_min_ips;
 uint8_t CAL_ips_torque_reduction_slow_scale_pct;
 uint8_t CAL_ips_torque_reduction_slow_floor_nm;
-undefined DAT_40001528;
-undefined DAT_40001529;
 uint16_t CAL_ips_speed_match_i_gain;
-undefined DAT_4000152a;
 u16_rspeed_rpm CAL_ips_speed_match_i_error_window;
-undefined DAT_40002538;
 i16_torque_nm CAL_ips_speed_match_i_reset;
 i16_torque_nm CAL_ips_speed_match_p_term_max;
 i16_torque_nm CAL_ips_speed_match_p_term_min;
@@ -7373,6 +7392,10 @@ uint16_t CAL_ips_speed_match_d_gain;
 i16_torque_nm CAL_ips_speed_match_d_term_max;
 u8_time_1ms CAL_ips_speed_match_d_sample_ticks;
 i16_torque_nm CAL_ips_speed_match_d_term_min;
+int8_t ips_speed_match_p_shift;
+int8_t ips_speed_match_i_shift;
+uint8_t ips_speed_match_mode;
+int8_t ips_speed_match_d_shift;
 u8_rspeed_4+500rpm CAL_gear_advisory_upshift_rpm_gear1;
 uint16_t *[6] LEA_gsi_gear_rpm_per_speed;
 uint16_t[6] CAL_gsi_rpm_per_kph_ips;
@@ -8000,7 +8023,7 @@ void bootloader_flexcan_tx(int arb_id,uint8_t datalen)
       uVar3 = 8;
     }
     for (i = 0; i < (uVar3 & 0xff); i = i + 1) {
-      *pbVar4 = (&lea_init_status_flags)[i];
+      *pbVar4 = *(byte *)((int)&lea_init_status_flags + (uint)i);
       pbVar4 = pbVar4 + 1;
     }
     uVar2 = fca_buffer[1].code_and_timestamp;
@@ -8721,14 +8744,15 @@ undefined8 bootloader_download_handler_encrypted(void)
   
   if (*(int *)((int)&bootloader_download_seq_num + unaff_r13) == 0) {
     bootloader_download_decrypt_and_align
-              (&DAT_40001888,(byte *)((int)&DAT_400020ac + 1),(int)_tps_system_state - 6U & 0xffff);
+              ((byte *)&flash_verify_fail_source,(byte *)((int)&DAT_400020ac + 1),
+               (int)_tps_system_state - 6U & 0xffff);
     iVar5 = bytes_to_int32(&gear_change_flags);
     iVar6 = bytes_to_int32(&ign_off_main_relay_hold_timer);
     uVar7 = bytes_to_int32(&DAT_400018b4);
     *(undefined4 *)(&bootloader_download_region_id + unaff_r13) = uVar7;
     uVar7 = bytes_to_int32(&fan_coolant_flags);
     *(undefined4 *)((int)&bootloader_download_expected_data_size + unaff_r13) = uVar7;
-    uVar7 = bytes_to_int32(&DAT_40001890);
+    uVar7 = bytes_to_int32(&flash_verify_fail_data);
     *(undefined4 *)(&DAT_ffff8044 + unaff_r13) = uVar7;
     if (*(int *)(&bootloader_download_region_id + unaff_r13) == 1) {
       *(undefined4 *)((int)&bootload_download_address_region + unaff_r13) = 0x800;
@@ -8862,13 +8886,14 @@ undefined8 bootloader_download_handler_encrypted(void)
                     (uint)*(ushort *)(&DAT_ffff8042 + unaff_r13));
             DAT_400020a0 = *(ushort *)(&DAT_ffff8042 + unaff_r13);
             _DAT_400020a2 = 0;
-            memmove(&DAT_40001888,
+            memmove((byte *)&flash_verify_fail_source,
                     (byte *)((int)&DAT_400020a6 +
                             ((int)_tps_system_state -
                             (uint)*(ushort *)
                                    ((int)&bootloader_download_received_data_size + unaff_r13)) + 1),
                     (uint)*(ushort *)((int)&bootloader_download_received_data_size + unaff_r13));
-            DAT_40001c90 = *(short *)((int)&bootloader_download_received_data_size + unaff_r13);
+            _snapshot_stream_frame_index =
+                 *(short *)((int)&bootloader_download_received_data_size + unaff_r13);
             _accel_pedal_track_d_selected = 0;
             _tps_system_state = 0;
             uVar4 = 3;
@@ -8947,18 +8972,19 @@ undefined8 bootloader_download_handler_encrypted(void)
     }
   }
   else {
-    memmove(&DAT_40001888 + (short)DAT_40001c90,(byte *)((int)&DAT_400020ac + 1),
-            (int)_tps_system_state - 6);
-    DAT_40001c90 = (_tps_system_state + DAT_40001c90) - 6;
+    memmove((byte *)((int)&flash_verify_fail_source + (int)(short)_snapshot_stream_frame_index),
+            (byte *)((int)&DAT_400020ac + 1),(int)_tps_system_state - 6);
+    _snapshot_stream_frame_index = (_tps_system_state + _snapshot_stream_frame_index) - 6;
     memmove((byte *)&hc_prog_mode_mem,&DAT_ffff8030 + unaff_r13,
             *(size_t *)(&DAT_ffff8038 + unaff_r13));
     DAT_400020a0 = (ushort)*(undefined4 *)(&DAT_ffff8038 + unaff_r13);
     bootloader_download_decrypt_and_align
-              ((byte *)((int)&hc_prog_mode_mem + (int)(short)DAT_400020a0),&DAT_40001888,
-               (uint)DAT_40001c90);
+              ((byte *)((int)&hc_prog_mode_mem + (int)(short)DAT_400020a0),
+               (byte *)&flash_verify_fail_source,(uint)_snapshot_stream_frame_index);
     DAT_400020a0 = DAT_400020a0 + *(short *)(&DAT_ffff8042 + unaff_r13);
-    DAT_40001c90 = *(short *)((int)&bootloader_download_received_data_size + unaff_r13);
-    memmove(&DAT_40001888,
+    _snapshot_stream_frame_index =
+         *(short *)((int)&bootloader_download_received_data_size + unaff_r13);
+    memmove((byte *)&flash_verify_fail_source,
             (byte *)((int)&DAT_400020a6 +
                     ((int)_tps_system_state -
                     (uint)*(ushort *)((int)&bootloader_download_received_data_size + unaff_r13)) + 1
@@ -9280,7 +9306,7 @@ void bootloader_state1_unlock(void)
         }
       }
       else {
-        lea_init_status_flags = (&DAT_ffff8059)[unaff_r13];
+        lea_init_status_flags._0_1_ = (&DAT_ffff8059)[unaff_r13];
         bootloader_flexcan_tx(0x7a3,uVar8);
         (&DAT_ffff8059)[unaff_r13] = 0;
         (&DAT_ffff8058)[unaff_r13] = 0;
@@ -9447,7 +9473,7 @@ void bootloader_comm_protocol_handler(void)
         }
       }
       else {
-        lea_init_status_flags = (&DAT_ffff8059)[unaff_r13];
+        lea_init_status_flags._0_1_ = (&DAT_ffff8059)[unaff_r13];
         bootloader_flexcan_tx(0x7a4,1);
         (&DAT_ffff8059)[unaff_r13] = 0;
         (&DAT_ffff8058)[unaff_r13] = 0;
@@ -10182,8 +10208,8 @@ void FUN_00005e20(void)
 {
   uint uVar1;
   
-  uVar1 = DAT_c3f90984;
-  DAT_c3f90984 = uVar1 & 0xffffc0ff | 0x200;
+  uVar1 = REG_SIU_ECCR;
+  REG_SIU_ECCR = uVar1 & 0xffffc0ff | 0x200;
   siu_pcr[0xd6] = 716;
   return;
 }
@@ -11528,7 +11554,7 @@ void init(void)
   ulonglong in_MSR;
   char in_spr203;
   
-  FLASH_BIUAPR = 0xffffffff;
+  REG_FLASH_BIUAPR = 0xffffffff;
   if (in_spr203 != 0) {
     l1_cache_invalidate_enable(in_MSR | 0x2000000);
   }
@@ -11771,19 +11797,19 @@ void init_sram_ecc(undefined4 param_1,undefined4 param_2,undefined8 param_3,unde
 void init_flash_biu(void)
 
 {
-  undefined4 *puVar1;
-  code *pcVar2;
-  longlong lVar3;
+  byte *dest;
+  code *src;
+  longlong size;
   
-  lVar3 = 3;
-  pcVar2 = flash_biucr_write_stub;
-  puVar1 = (undefined4 *)&flash_biucr_write_stub_ram;
+  size = 3;
+  src = flash_biucr_write_stub;
+  dest = &flash_biucr_write_stub_ram;
   do {
-    *puVar1 = *(undefined4 *)pcVar2;
-    puVar1 = puVar1 + 1;
-    pcVar2 = pcVar2 + 4;
-    lVar3 = lVar3 + -1;
-  } while (lVar3 != 0);
+    *(undefined4 *)dest = *(undefined4 *)src;
+    dest = dest + 4;
+    src = src + 4;
+    size = size + -1;
+  } while (size != 0);
   (*(code *)&flash_biucr_write_stub_ram)();
   return;
 }
@@ -12124,7 +12150,7 @@ void siu_init_clkout_engclk(void)
 {
   siu_pcr[0xd6] = 0;
   siu_pcr[0xe5] = 0x2c0;
-  DAT_c3f90984 = 0x3f01;
+  REG_SIU_ECCR = 0x3f01;
   return;
 }
 
@@ -12547,17 +12573,17 @@ void init_eqADC4(void)
 {
   uint16_t uVar1;
   
-  DAT_40002a48 = 0x1440800;
-  DAT_40002a4c = 0x1440900;
-  DAT_40002a50 = 0x1440c00;
-  DAT_40002a54 = 0x1441d00;
-  DAT_40002a58 = 0x1442100;
-  DAT_40002a5c = 0x1442000;
-  DAT_40002a60 = 0x442900;
-  DAT_40002a64 = 0x442c00;
-  DAT_40002a68 = 0x442a00;
-  DAT_40002a6c = 0x442b00;
-  DAT_40002a70 = 0x80442800;
+  eqadc_cfifo4_commands[0] = 0x1440800;
+  eqadc_cfifo4_commands[1] = 0x1440900;
+  eqadc_cfifo4_commands[2] = 0x1440c00;
+  eqadc_cfifo4_commands[3] = 0x1441d00;
+  eqadc_cfifo4_commands[4] = 0x1442100;
+  eqadc_cfifo4_commands[5] = 0x1442000;
+  eqadc_cfifo4_commands[6] = 0x442900;
+  eqadc_cfifo4_commands[7] = 0x442c00;
+  eqadc_cfifo4_commands[8] = 0x442a00;
+  eqadc_cfifo4_commands[9] = 0x442b00;
+  eqadc_cfifo4_commands[10] = 0x80442800;
   uVar1 = EQADC_CFCR4;
   EQADC_CFCR4 = uVar1 & 0xff0f | 0x90;
   EQADC_IDCR4 = 0x303;
@@ -13079,7 +13105,7 @@ void init_devices(void)
   knock_hw_init();
   noop3();
   init_emios1();
-  init_ips_speed_matching_controller(&ips_shift_state);
+  init_ips_speed_matching_controller(&ips_speed_match_pid);
   throttle_actuator_init();
   ccp_state_clear();
   init_intc();
@@ -13116,11 +13142,11 @@ void main(void)
     knock_dsp_mode3_fft_128point();
     watchdog_retrigger();
     read_serial_peripherals();
-    timer_main_start1 = etpu_mcr_addr[9];
+    timer_ccp_background_start = etpu_mcr_addr[9];
     if (CAL_ccp_enable != CANBUS_DISABLE) {
       flexcan_diagnostics_tx();
     }
-    timer_main_start2 = etpu_mcr_addr[9];
+    timer_ccp_background_end = etpu_mcr_addr[9];
     adc_sample();
     obd_status_latch_update();
     obd_ii_update_states();
@@ -13166,20 +13192,20 @@ void main(void)
     else {
       iVar2 = -timer_main_start1;
     }
-    loop_duration_main_ticks_unknown2 = timer_main3 + iVar2;
-    if (loop_duration_main_ticks_unknown < loop_duration_main_ticks_unknown2) {
-      loop_duration_main_ticks_unknown = loop_duration_main_ticks_unknown2;
+    timing_main_loop_last = timer_main3 + iVar2;
+    if ((int)timing_main_loop_max < (int)timing_main_loop_last) {
+      timing_main_loop_max = timing_main_loop_last;
     }
-    if ((int)timer_main_start2 < (int)timer_main_start1) {
-      iVar2 = 0xffffff - timer_main_start1;
+    if ((int)timer_ccp_background_end < (int)timer_ccp_background_start) {
+      iVar2 = 0xffffff - timer_ccp_background_start;
     }
     else {
-      iVar2 = -timer_main_start1;
+      iVar2 = -timer_ccp_background_start;
     }
-    loop_duration_main_pretask_ticks = timer_main_start2 + iVar2;
+    timing_ccp_background_last = timer_ccp_background_end + iVar2;
     diag_flags = &timer_main_start1;
-    if ((int)loop_duration_main_pretask_ticks_max < (int)loop_duration_main_pretask_ticks) {
-      loop_duration_main_pretask_ticks_max = loop_duration_main_pretask_ticks;
+    if ((int)timing_ccp_background_max < (int)timing_ccp_background_last) {
+      timing_ccp_background_max = timing_ccp_background_last;
     }
   } while( true );
 }
@@ -13407,11 +13433,11 @@ void interrupt_timer_2000hz(void)
   }
   if (etpu_task_timing_capture_holdoff == '\0') {
     etpu_task_timing_capture_holdoff = '\0';
-    if ((int)task_last_execution_time[0xb] < (int)etpu_elapsed_min_ticks) {
-      etpu_elapsed_min_ticks = task_last_execution_time[0xb];
+    if ((int)task_last_execution_time[0xb] < (int)isr_period_min_ticks) {
+      isr_period_min_ticks = task_last_execution_time[0xb];
     }
-    if ((int)etpu_elapsed_max_captured_ticks < (int)task_last_execution_time[0xb]) {
-      etpu_elapsed_max_captured_ticks = task_last_execution_time[0xb];
+    if ((int)isr_period_max_ticks < (int)task_last_execution_time[0xb]) {
+      isr_period_max_ticks = task_last_execution_time[0xb];
     }
   }
   else {
@@ -13478,7 +13504,7 @@ void interrupt_timer_2000hz(void)
     task_start_timestamps[1] = etpu_mcr_addr[9];
     event_timer_1000hz = 2;
     tps_control_1000hz();
-    ips_shift_state_mgmt_1000hz(&ips_shift_state);
+    ips_shift_state_mgmt_1000hz(&ips_speed_match_pid);
     obd_ii_mixture_tests();
     task_end_timestamps[1] = etpu_mcr_addr[9];
   }
@@ -14077,8 +14103,8 @@ void interrupt_timer_2000hz(void)
     }
   }
   if (task_timing_stats_reset_request != false) {
-    etpu_elapsed_min_ticks = 0x7fffffff;
-    etpu_elapsed_max_captured_ticks = 0;
+    isr_period_min_ticks = 0x7fffffff;
+    isr_period_max_ticks = 0;
     task_max_execution_time[0xb] = 0;
     task_timing_stats_reset_request = false;
   }
@@ -14226,7 +14252,7 @@ void update_engine_speed_history_100ms(void)
 {
   byte i;
   
-  engine_speed_delta100ms = engine_speed_16bit - DAT_40002ae0;
+  engine_speed_delta100ms = engine_speed_16bit - engine_speed_history_500ms[4];
   for (i = 4; i != 0; i = i - 1) {
     engine_speed_history_500ms[i] = engine_speed_history_500ms[i - 1];
   }
@@ -14246,8 +14272,8 @@ void init_performance_profiling_arrays(void)
     task_end_timestamps[i] = 0;
     task_max_execution_time[i] = 0;
   }
-  etpu_elapsed_min_ticks = 0x7fffffff;
-  etpu_elapsed_max_captured_ticks = 0;
+  isr_period_min_ticks = 0x7fffffff;
+  isr_period_max_ticks = 0;
   return;
 }
 
@@ -14282,9 +14308,8 @@ void ign_schedule_cylinder_event(short cyl,short angle)
   else {
     sVar1 = sVar1 + -7200;
   }
-  *(short *)(&DAT_40002d00 + cyl * 2) = sVar1;
-  ign_update_timing_no_fire
-            (cyl + 18U & 0xff,*(undefined2 *)(&DAT_40002d00 + cyl * 2),ign_angle_normalized[cyl]);
+  ign_dwell_start_angle[cyl] = sVar1;
+  ign_update_timing_no_fire(cyl + 18U & 0xff,ign_dwell_start_angle[cyl],ign_angle_normalized[cyl]);
   return;
 }
 
@@ -15524,8 +15549,8 @@ void sensor_interrupt_maf_map(void)
   bVar1 = DAT_4000161c == '\0';
   if (!bVar1) {
     ign_update_timing_no_fire
-              (0x11,*(undefined2 *)(&DAT_000bdd08 + (uint)DAT_4000161d * 2),
-               *(undefined2 *)(&DAT_000bdd08 + (DAT_4000161d + 1) * 2));
+              (0x11,maf_map_sample_angle_table[DAT_4000161d],
+               maf_map_sample_angle_table[DAT_4000161d + 1]);
     DAT_4000161d = DAT_4000161d + 2 & 0x1f;
   }
   maf_voltage_buffer_head = maf_voltage_buffer_head + 1 & 0x1f;
@@ -15904,9 +15929,9 @@ void relay_driver_write(uint param_1,uint param_2)
     uVar1 = DAT_fff9402c;
   } while ((uVar1 >> 4 & 0xf) < 2);
   uVar3 = DAT_fff94038;
-  DAT_40002c8f = (char)uVar3;
+  relay_driver_spi_rx_hi = (uint8_t)uVar3;
   uVar3 = DAT_fff94038;
-  DAT_40002c90 = (char)uVar3;
+  relay_driver_spi_rx_lo = (uint8_t)uVar3;
   return;
 }
 
@@ -15937,9 +15962,9 @@ void injector_driver_read_diag(void)
     uVar1 = DAT_fff9402c;
   } while ((uVar1 >> 4 & 0xf) < 2);
   uVar3 = DAT_fff94038;
-  DAT_40002c8d = (char)uVar3;
+  injector_driver_spi_diag_hi = (uint8_t)uVar3;
   uVar3 = DAT_fff94038;
-  DAT_40002c8a = (char)uVar3;
+  injector_driver_spi_diag_lo = (uint8_t)uVar3;
   return;
 }
 
@@ -15974,11 +15999,11 @@ void output_driver_read_diag(void)
     uVar1 = DAT_fff9802c;
   } while ((uVar1 >> 4 & 0xf) < 3);
   uVar3 = DAT_fff98038;
-  DAT_40002c8e = (char)uVar3;
+  output_driver_spi_diag_0 = (uint8_t)uVar3;
   uVar3 = DAT_fff98038;
-  DAT_40002c8c = (char)uVar3;
+  output_driver_spi_diag_1 = (uint8_t)uVar3;
   uVar3 = DAT_fff98038;
-  DAT_40002c8b = (char)uVar3;
+  output_driver_spi_diag_2 = (uint8_t)uVar3;
   return;
 }
 
@@ -19248,26 +19273,26 @@ void eTPU_update_period_and_frequency(void)
 
 {
   eTPU_read_batch_unknown
-            (3,&DAT_4000184c,&DAT_40001864,&DAT_40001860,&DAT_4000185c,&DAT_40001858,&DAT_40001850,
-             &DAT_40001854);
-  if (DAT_40001864 == '\0') {
-    if (DAT_40001850 == 0) {
-      DAT_40001848 = 0;
-      DAT_40001828 = 0xffff;
+            (3,&etpu_ch3_p01,&etpu_ch3_p00,&etpu_ch3_p05,&etpu_ch3_p0d,&etpu_ch3_p11,
+             &etpu_ch3_p15_period,&etpu_ch3_p14);
+  if (etpu_ch3_p00 == '\0') {
+    if (etpu_ch3_p15_period == 0) {
+      etpu_ch3_freq = 0;
+      etpu_ch3_period_div10 = 0xffff;
     }
     else {
-      DAT_40001848 = (undefined4)(10000000 / (ulonglong)DAT_40001850);
-      if (DAT_40001850 < 0x9fff7) {
-        DAT_40001828 = (undefined2)((ulonglong)DAT_40001850 / 10);
+      etpu_ch3_freq = (uint32_t)(10000000 / (ulonglong)etpu_ch3_p15_period);
+      if (etpu_ch3_p15_period < 0x9fff7) {
+        etpu_ch3_period_div10 = (uint16_t)((ulonglong)etpu_ch3_p15_period / 10);
       }
       else {
-        DAT_40001828 = 0xffff;
+        etpu_ch3_period_div10 = 0xffff;
       }
     }
   }
   else {
-    DAT_40001848 = 0;
-    DAT_40001828 = 0xffff;
+    etpu_ch3_freq = 0;
+    etpu_ch3_period_div10 = 0xffff;
   }
   return;
 }
@@ -19313,8 +19338,6 @@ void EEPROM_save(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void EEPROM_load(void)
 
 {
@@ -19331,7 +19354,7 @@ void EEPROM_load(void)
   uint32_t _saved_crc_full;
   
   puVar1 = CAL_inj_comp_iat + 0x6e;
-  _lea_init_status_flags = _lea_init_status_flags | 1;
+  lea_init_status_flags = lea_init_status_flags | 1;
   load_saved_LEA(LEA_base,0x1a50);
   _saved_crc_core = LEA_crc_core;
   lea_init_stamp_hi = 0xc68;
@@ -19339,13 +19362,13 @@ void EEPROM_load(void)
   _crc_core = CRC16((byte *)LEA_base,5384);
   _saved_crc_full = LEA_crc_full;
   _crc_full = CRC16((byte *)LEA_base,6732);
-  _lea_flags_tmp = _lea_init_status_flags | 0x4000;
+  _lea_flags_tmp = lea_init_status_flags | 0x4000;
   if (_saved_crc_core == _crc_core) {
-    _lea_flags_tmp = _lea_init_status_flags;
+    _lea_flags_tmp = lea_init_status_flags;
   }
-  _lea_init_status_flags = _lea_flags_tmp | 0x8000;
+  lea_init_status_flags = _lea_flags_tmp | 0x8000;
   if (_saved_crc_full == _crc_full) {
-    _lea_init_status_flags = _lea_flags_tmp;
+    lea_init_status_flags = _lea_flags_tmp;
   }
   _core_block_invalid = false;
   if ((_saved_crc_core != _crc_core) || (LEA_core_size != 0x1508)) {
@@ -19363,10 +19386,10 @@ void EEPROM_load(void)
   _progname_cmp = libc_memcmp(prog_name,LEA_base,32);
   _firmware_changed = _progname_cmp != 0;
   if (_firmware_changed) {
-    _lea_init_status_flags = _lea_init_status_flags | 4;
+    lea_init_status_flags = lea_init_status_flags | 4;
   }
   if (*(uint16_t *)(puVar1 + -0x8000) != LEA_cal_version_stamp) {
-    _lea_init_status_flags = _lea_init_status_flags | 8;
+    lea_init_status_flags = lea_init_status_flags | 8;
   }
   if ((_core_block_invalid) || (*(uint16_t *)(puVar1 + -0x8000) != LEA_cal_version_stamp)) {
     lea_cold_init();
@@ -19402,14 +19425,12 @@ void EEPROM_load(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_reset3(void)
 
 {
   int iVar1;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0b0000000100000000;
+  lea_init_status_flags = lea_init_status_flags | 0b0000000100000000;
   init_lea_misfire_baselines();
   for (iVar1 = 0; iVar1 < 6; iVar1 = iVar1 + 1) {
     LEA_octane_scaler[iVar1] = 0;
@@ -19444,14 +19465,12 @@ void lea_reset3(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_reset1(void)
 
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x200;
+  lea_init_status_flags = lea_init_status_flags | 0x200;
   for (i = 0; i < 10; i = i + 1) {
     LEA_obd_ii_postcat_b1_r2l_time_top10[i] = 0;
     LEA_obd_ii_postcat_b1_l2r_time_top10[i] = 0;
@@ -19483,14 +19502,12 @@ void lea_reset1(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_reset2(void)
 
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x400;
+  lea_init_status_flags = lea_init_status_flags | 0x400;
   for (i = 0; i < 8; i = i + 1) {
     LEA_time_at_tps[i] = 0;
     LEA_time_at_rpm[i] = 0;
@@ -19517,14 +19534,12 @@ void lea_reset2(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void perf_stats_reset1(void)
 
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x10000;
+  lea_init_status_flags = lea_init_status_flags | 0x10000;
   for (i = 0; i < 8; i = i + 1) {
     if (i < 6) {
       LEA_time_at_lat_accel[i] = 0;
@@ -19548,12 +19563,10 @@ void perf_stats_reset1(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_full_factory_reset(void)
 
 {
-  _lea_init_status_flags = _lea_init_status_flags | 0x40;
+  lea_init_status_flags = lea_init_status_flags | 0x40;
   obd_ii_zero_perm_dtc();
   reset_learned_adaptive_values();
   obd_ii_iumpr_init_lea_counters();
@@ -19572,15 +19585,13 @@ void lea_full_factory_reset(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void reset_learned_adaptive_values(void)
 
 {
   u8_flow_g_s uVar1;
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x800;
+  lea_init_status_flags = lea_init_status_flags | 0x800;
   LEA_cod_changed = false;
   if ((COD_base.COD[0] >> 0xd & 7) == 1) {
     for (i = 0; i < 8; i = i + 1) {
@@ -19611,7 +19622,6 @@ void reset_learned_adaptive_values(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
 // In-use Performance Monitor Counter Reset
 
 void obd_ii_iumpr_init_lea_counters(void)
@@ -19619,7 +19629,7 @@ void obd_ii_iumpr_init_lea_counters(void)
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x2000;
+  lea_init_status_flags = lea_init_status_flags | 0x2000;
   for (i = 0; i < 19; i = i + 1) {
     LEA_obd_iumpr_denominator[i] = 0;
     LEA_obd_iumpr_numerator[i] = 0;
@@ -19631,14 +19641,12 @@ void obd_ii_iumpr_init_lea_counters(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void obd_ii_clear_freeze_frame(void)
 
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x1000;
+  lea_init_status_flags = lea_init_status_flags | 0x1000;
                     // zero obd freeze_frame_data
   LEA_obd_ii_cat_b2_flow_bins_seen = '\0';
   LEA_obd_ii_cat_b1_flow_bins_seen = '\0';
@@ -20365,12 +20373,10 @@ void obd_ii_clear_freeze_frame(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void obd_ii_LEA_dtc_flags(void)
 
 {
-  _lea_init_status_flags = _lea_init_status_flags | 2;
+  lea_init_status_flags = lea_init_status_flags | 2;
   LEA_obd_ii_P0011_flags = LEA_obd_ii_P0011_flags & 0xf7;
   LEA_obd_ii_P0012_flags = LEA_obd_ii_P0012_flags & 0xf7;
   LEA_obd_ii_P0021_flags = LEA_obd_ii_P0021_flags & 0xf7;
@@ -20579,12 +20585,10 @@ void obd_ii_LEA_dtc_flags(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_cold_init(void)
 
 {
-  _lea_init_status_flags = _lea_init_status_flags | 16;
+  lea_init_status_flags = lea_init_status_flags | 16;
   reset_learned_adaptive_values();
   lea_full_factory_reset();
   return;
@@ -20592,14 +20596,12 @@ void lea_cold_init(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void reset_learned_adaptive_values(void)
 
 {
   uint uVar1;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x20;
+  lea_init_status_flags = lea_init_status_flags | 0x20;
   lea_reset3();
   lea_reset2();
   lea_tps_fault_history_reset();
@@ -20695,14 +20697,12 @@ void lea_stamp_cal_axes(void)
 
 
 
-// WARNING: Globals starting with '_' overlap smaller symbols at the same address
-
 void lea_tps_fault_history_reset(void)
 
 {
   byte i;
   
-  _lea_init_status_flags = _lea_init_status_flags | 0x80;
+  lea_init_status_flags = lea_init_status_flags | 0x80;
   for (i = 0; i < 32; i = i + 1) {
     LEA_tps_fault_log_track_a[i] = 0;
     LEA_tps_fault_log_track_b[i] = 0;
@@ -20892,8 +20892,9 @@ undefined8 flash_erase(uint param_1,uint param_2,enum_flash_erase_segment segmen
                          flash_saved_lml_hbl_hi_mask,flash_saved_sll_slms_mask,0xffffffffffffffff);
       if (((int)uVar2 == 0) &&
          (uVar2 = (**(code **)(&DAT_ffff8010 + (int)puVar1))
-                            (&PTR_FLASH_MCR_400005e8,DAT_400018a4,DAT_400018a0,&DAT_40001898,
-                             &DAT_40001890,0xffffffffffffffff), (int)uVar2 == 0)) {
+                            (&PTR_FLASH_MCR_400005e8,DAT_400018a4,DAT_400018a0,
+                             &flash_verify_fail_addr,&flash_verify_fail_data,0xffffffffffffffff),
+         (int)uVar2 == 0)) {
         uVar2 = 0;
       }
     }
@@ -21066,8 +21067,9 @@ void flash_write(undefined4 param_1,undefined4 param_2,undefined4 param_3)
                     (&PTR_FLASH_MCR_400005e8,param_1,param_3,param_2,0xffffffffffffffff);
   if (iVar2 == 0) {
     (**(code **)(&DAT_ffff8018 + (int)puVar1))
-              (&PTR_FLASH_MCR_400005e8,DAT_400018a4,DAT_400018a0,DAT_4000189c,&DAT_40001898,
-               &DAT_40001890,&DAT_40001888,0xffffffffffffffff);
+              (&PTR_FLASH_MCR_400005e8,DAT_400018a4,DAT_400018a0,DAT_4000189c,
+               &flash_verify_fail_addr,&flash_verify_fail_data,&flash_verify_fail_source,
+               0xffffffffffffffff);
   }
   return;
 }
@@ -21322,13 +21324,13 @@ int shutdown(int __fd,int __how)
         (((obd_ii_mode2f_flags_enabled & 0x2000) != 0 && ((obd_ii_mode2f_flags_state & 0x2000) != 0)
          ))))) {
       if (shutdown_actions_done == false) {
-        hc08_reset_assert__();
+        hc08_reset_assert();
         EEPROM_save();
         shutdown_actions_done = true;
         WriteExternalEnableImmediate(1);
       }
       siu_gpdo[0xcb] = '\0';
-      hc08_reset_assert();
+      hc08_reset_release();
     }
   }
   else {
@@ -26333,7 +26335,7 @@ void obd_set_new_DTC(byte *config_flags,byte *config_flags2,ushort diagnostic_co
 
 
 
-undefined1 * obd_ii_dtc_format(uint param_1)
+char * obd_ii_dtc_format(uint param_1)
 
 {
   uint uVar1;
@@ -26343,36 +26345,36 @@ undefined1 * obd_ii_dtc_format(uint param_1)
   
   if ((param_1 & 0xffff) == 0) {
     for (bVar3 = 0; bVar3 < 5; bVar3 = bVar3 + 1) {
-      (&DAT_40001ac0)[bVar3] = 0x20;
+      obd_ii_dtc_text[bVar3] = ' ';
     }
   }
   else {
     if ((int)(param_1 & 0xc000) >> 0xe == 0) {
-      DAT_40001ac0 = 0x50;
+      obd_ii_dtc_text[0] = 'P';
     }
     else if ((int)(param_1 & 0xc000) >> 0xe == 1) {
-      DAT_40001ac0 = 0x43;
+      obd_ii_dtc_text[0] = 'C';
     }
     else if ((int)(param_1 & 0xc000) >> 0xe == 2) {
-      DAT_40001ac0 = 0x42;
+      obd_ii_dtc_text[0] = 'B';
     }
     else if ((int)(param_1 & 0xc000) >> 0xe == 3) {
-      DAT_40001ac0 = 0x55;
+      obd_ii_dtc_text[0] = 'U';
     }
     uVar4 = 0xc;
     for (bVar3 = 1; bVar3 < 5; bVar3 = bVar3 + 1) {
       uVar1 = (int)(param_1 & 0x3fff) >> (uVar4 & 0x3f) & 0xf;
       cVar2 = (char)uVar1;
       if (uVar1 < 10) {
-        (&DAT_40001ac0)[bVar3] = cVar2 + '0';
+        obd_ii_dtc_text[bVar3] = cVar2 + '0';
       }
       else {
-        (&DAT_40001ac0)[bVar3] = cVar2 + '7';
+        obd_ii_dtc_text[bVar3] = cVar2 + '7';
       }
       uVar4 = uVar4 - 4 & 0xff;
     }
   }
-  return &DAT_40001ac0;
+  return obd_ii_dtc_text;
 }
 
 
@@ -28782,8 +28784,8 @@ void throttle_actuator_init(void)
   DAT_40001ba0 = 0;
   init_esci_a();
   siu_pcr[0xc6] = 0x100;
-  uVar1 = DAT_c3f90984;
-  DAT_c3f90984 = uVar1 & 0xffffc0ff | 0x200;
+  uVar1 = REG_SIU_ECCR;
+  REG_SIU_ECCR = uVar1 & 0xffffc0ff | 0x200;
   siu_pcr[0xd6] = 0x2cc;
   siu_gpdo[0xd1] = '\x01';
   siu_pcr[0xd1] = 0x2cc;
@@ -28803,7 +28805,7 @@ void throttle_actuator_init(void)
 
 
 
-void hc08_reset_assert__(void)
+void hc08_reset_assert(void)
 
 {
   siu_gpdo[0xce] = '\0';
@@ -28812,7 +28814,7 @@ void hc08_reset_assert__(void)
 
 
 
-void hc08_reset_assert(void)
+void hc08_reset_release(void)
 
 {
   siu_gpdo[0xce] = '\x01';
@@ -31805,12 +31807,12 @@ void misfire_detection_update(void)
         obd_ii_misfires_cat_damage_per_bank[bVar5] = (&DAT_40001d18)[bVar5];
         for (uVar3 = 0; uVar3 < 6; uVar3 = uVar3 + 2 & 0xff) {
           if (local_20[bVar5] == 0) {
-            (&DAT_40005a00)[uVar3 + bVar5] = 0;
+            misfire_cat_share_per_cyl[uVar3 + bVar5] = 0;
           }
           else {
-            (&DAT_40005a00)[uVar3 + bVar5] =
-                 (short)(((ulonglong)(ushort)(&DAT_400059e8)[uVar3 + bVar5] * 1000) /
-                        (ulonglong)local_20[bVar5]);
+            misfire_cat_share_per_cyl[uVar3 + bVar5] =
+                 (ushort)(((ulonglong)(ushort)(&DAT_400059e8)[uVar3 + bVar5] * 1000) /
+                         (ulonglong)local_20[bVar5]);
           }
         }
       }
@@ -31818,10 +31820,11 @@ void misfire_detection_update(void)
         obd_ii_misfires_cat_damage_per_bank[bVar5] = (&DAT_40001d20)[bVar5];
         for (uVar3 = 0; uVar3 < 6; uVar3 = uVar3 + 2 & 0xff) {
           if (((&DAT_40001d20)[bVar5] == 0) || ((&DAT_40000678)[uVar3 + bVar5] != 0)) {
-            (&DAT_40005a00)[uVar3 + bVar5] = 0;
+            misfire_cat_share_per_cyl[uVar3 + bVar5] = 0;
           }
           else {
-            (&DAT_40005a00)[uVar3 + bVar5] = (short)(0x514c8 / (ushort)(&DAT_40001d20)[bVar5]);
+            misfire_cat_share_per_cyl[uVar3 + bVar5] =
+                 (ushort)(0x514c8 / (ushort)(&DAT_40001d20)[bVar5]);
           }
         }
       }
@@ -31959,7 +31962,7 @@ void obd_ii_set_misfire_codes(int param_1)
   bVar1 = DAT_40001cce;
   if ((CAL_obd_ii_P0301 & 7) != 0) {
     if ((((DAT_40005a0c < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a00 < 0x65 && (DAT_40000678 != 0)) ||
+       && (((misfire_cat_share_per_cyl[0] < 0x65 && (DAT_40000678 != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0301,&LEA_obd_ii_P0301_flags);
       bVar1 = DAT_40001cce;
@@ -31984,7 +31987,7 @@ void obd_ii_set_misfire_codes(int param_1)
   DAT_40001cce = bVar1;
   if ((CAL_obd_ii_P0302 & 7) != 0) {
     if ((((DAT_40005a0e < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a02 < 0x65 && (DAT_4000067a != 0)) ||
+       && (((misfire_cat_share_per_cyl[1] < 0x65 && (DAT_4000067a != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0302,&LEA_obd_ii_P0302_flags);
       if (obd_ii_P0302_debounce_counter < CAL_obd_ii_P0302_debounce_count) {
@@ -32004,7 +32007,7 @@ void obd_ii_set_misfire_codes(int param_1)
   }
   if ((CAL_obd_ii_P0303 & 7) != 0) {
     if ((((DAT_40005a10 < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a04 < 0x65 && (DAT_4000067c != 0)) ||
+       && (((misfire_cat_share_per_cyl[2] < 0x65 && (DAT_4000067c != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0303,&LEA_obd_ii_P0303_flags);
       if (obd_ii_P0303_debounce_counter < CAL_obd_ii_P0303_debounce_count) {
@@ -32024,7 +32027,7 @@ void obd_ii_set_misfire_codes(int param_1)
   }
   if ((CAL_obd_ii_P0304 & 7) != 0) {
     if ((((DAT_40005a12 < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a06 < 0x65 && (DAT_4000067e != 0)) ||
+       && (((misfire_cat_share_per_cyl[3] < 0x65 && (DAT_4000067e != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0304,&LEA_obd_ii_P0304_flags);
       if (obd_ii_P0304_debounce_counter < CAL_obd_ii_P0304_debounce_count) {
@@ -32044,7 +32047,7 @@ void obd_ii_set_misfire_codes(int param_1)
   }
   if ((CAL_obd_ii_P0305 & 7) != 0) {
     if ((((DAT_40005a14 < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a08 < 0x65 && (DAT_40000680 != 0)) ||
+       && (((misfire_cat_share_per_cyl[4] < 0x65 && (DAT_40000680 != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0305,&LEA_obd_ii_P0305_flags);
       if (obd_ii_P0305_debounce_counter < CAL_obd_ii_P0305_debounce_count) {
@@ -32064,7 +32067,7 @@ void obd_ii_set_misfire_codes(int param_1)
   }
   if ((CAL_obd_ii_P0306 & 7) != 0) {
     if ((((DAT_40005a16 < 0x65) || (obd_ii_P1301_debounce_counter != '\0')) || (param_1 != 0x400))
-       && (((DAT_40005a0a < 0x65 && (DAT_40000682 != 0)) ||
+       && (((misfire_cat_share_per_cyl[5] < 0x65 && (DAT_40000682 != 0)) ||
            ((obd_ii_P1302_debounce_counter != '\0' || (param_1 != 0x200)))))) {
       obd_ii_monitor_pass(&CAL_obd_ii_P0306,&LEA_obd_ii_P0306_flags);
       if (obd_ii_P0306_debounce_counter < CAL_obd_ii_P0306_debounce_count) {
@@ -32277,24 +32280,24 @@ void detect_coilpack_failure(uint8_t bank)
 
 {
   if ((bank == 0) || (bank == 2)) {
-    if (600 < DAT_40005a00) {
+    if (600 < misfire_cat_share_per_cyl[0]) {
       coilpack_failure_flags = coilpack_failure_flags | 1;
     }
-    if (600 < DAT_40005a04) {
+    if (600 < misfire_cat_share_per_cyl[2]) {
       coilpack_failure_flags = coilpack_failure_flags | 4;
     }
-    if (600 < DAT_40005a08) {
+    if (600 < misfire_cat_share_per_cyl[4]) {
       coilpack_failure_flags = coilpack_failure_flags | 0x10;
     }
   }
   if ((byte)(bank - 1) < 2) {
-    if (600 < DAT_40005a02) {
+    if (600 < misfire_cat_share_per_cyl[1]) {
       coilpack_failure_flags = coilpack_failure_flags | 2;
     }
-    if (600 < DAT_40005a06) {
+    if (600 < misfire_cat_share_per_cyl[3]) {
       coilpack_failure_flags = coilpack_failure_flags | 8;
     }
-    if (600 < DAT_40005a0a) {
+    if (600 < misfire_cat_share_per_cyl[5]) {
       coilpack_failure_flags = coilpack_failure_flags | 0x20;
     }
   }
@@ -32306,7 +32309,7 @@ void detect_coilpack_failure(uint8_t bank)
 void obd_ii_mode11_processing(void)
 
 {
-  obd_resp[0] = 0x51;
+  obd_resp[0] = 'Q';
   obd_resp_length = 1;
   lea_reset3();
   lea_reset2();
@@ -32382,7 +32385,7 @@ void obd_ii_mode22_processing(void)
   byte bVar9;
   byte bVar10;
   
-  obd_resp[0] = 0x62;
+  obd_resp[0] = 'b';
   obd_resp[1] = obd_req[2];
   mesg_len = 3;
   obd_resp[2] = obd_req[3];
@@ -32399,8 +32402,8 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = obd_ii_system_leak_status;
     break;
   case 0x203:
-    obd_resp[3] = (byte)((ushort)LEA_idle_learn_warm >> 8);
-    obd_resp[4] = (byte)LEA_idle_learn_warm;
+    obd_resp[3] = (uint8_t)((ushort)LEA_idle_learn_warm >> 8);
+    obd_resp[4] = (uint8_t)LEA_idle_learn_warm;
     mesg_len = 5;
     break;
   case 0x204:
@@ -32408,8 +32411,8 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = obd_ii_idle_air_output;
     break;
   case 0x205:
-    obd_resp[3] = (byte)(obd_ii_injector_pulse_time_bank1_us >> 0x18);
-    obd_resp[4] = (byte)(obd_ii_injector_pulse_time_bank1_us >> 0x10);
+    obd_resp[3] = (uint8_t)(obd_ii_injector_pulse_time_bank1_us >> 0x18);
+    obd_resp[4] = (uint8_t)(obd_ii_injector_pulse_time_bank1_us >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)obd_ii_injector_pulse_time_bank1_us;
     break;
@@ -32418,24 +32421,24 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = obd_ii_idle_status;
     break;
   case 0x207:
-    obd_resp[3] = (byte)(obd_ii_vvt_inlet_target >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_inlet_target;
+    obd_resp[3] = (uint8_t)(obd_ii_vvt_inlet_target >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_inlet_target;
     mesg_len = 5;
     break;
   case 0x208:
-    obd_resp[3] = (byte)(obd_ii_vvt_inlet_position_bank1 >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_inlet_position_bank1;
+    obd_resp[3] = (uint8_t)(obd_ii_vvt_inlet_position_bank1 >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_inlet_position_bank1;
     mesg_len = 5;
     break;
   case 0x20a:
-    obd_resp[3] = (byte)((ushort)obd_ii_o2_precat_sw_bank1 >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_o2_precat_sw_bank1 >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_o2_precat_sw_bank1;
+    obd_resp[4] = (uint8_t)obd_ii_o2_precat_sw_bank1;
     break;
   case 0x20b:
-    obd_resp[3] = (byte)((ushort)cat_monitor_o2_switch_thresh >> 8);
+    obd_resp[3] = (uint8_t)((ushort)cat_monitor_o2_switch_thresh >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)cat_monitor_o2_switch_thresh;
+    obd_resp[4] = (uint8_t)cat_monitor_o2_switch_thresh;
     break;
   case 0x20c:
     mesg_len = 4;
@@ -32445,7 +32448,7 @@ void obd_ii_mode22_processing(void)
     uVar1 = ((short)obd_ii_idle_speed_target_total + -600) / 5 & 0xffff;
     if (uVar1 < 0x100) {
       mesg_len = 4;
-      obd_resp[3] = (byte)uVar1;
+      obd_resp[3] = (uint8_t)uVar1;
     }
     else {
       mesg_len = 4;
@@ -32479,14 +32482,14 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(ECU_type[5],ECU_type[6]);
     break;
   case 0x212:
-    obd_resp[3] = (byte)((ushort)obd_ii_evap_vapor_pressure >> 8);
-    obd_resp[4] = (byte)obd_ii_evap_vapor_pressure;
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_evap_vapor_pressure >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_evap_vapor_pressure;
     mesg_len = 5;
     break;
   case 0x213:
-    obd_resp[3] = (byte)(afr_target >> 8);
+    obd_resp[3] = (uint8_t)(afr_target >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)afr_target;
+    obd_resp[4] = (uint8_t)afr_target;
     break;
   case 0x214:
     bVar4 = 0x40;
@@ -32534,35 +32537,35 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(tpms_pressure[2],tpms_pressure[3]);
     break;
   case 0x216:
-    obd_resp[3] = (byte)((ushort)obd_ii_tire_pressure_valid_and_error >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_tire_pressure_valid_and_error >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_tire_pressure_valid_and_error;
+    obd_resp[4] = (uint8_t)obd_ii_tire_pressure_valid_and_error;
     break;
   case 0x217:
-    obd_resp[3] = (byte)(obd_ii_injector_pulse_time_bank2_us >> 0x18);
-    obd_resp[4] = (byte)(obd_ii_injector_pulse_time_bank2_us >> 0x10);
+    obd_resp[3] = (uint8_t)(obd_ii_injector_pulse_time_bank2_us >> 0x18);
+    obd_resp[4] = (uint8_t)(obd_ii_injector_pulse_time_bank2_us >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)obd_ii_injector_pulse_time_bank2_us;
     break;
   case 0x218:
-    obd_resp[3] = (byte)(LEA_octane_scaler[0] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[0] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[0];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[0];
     break;
   case 0x219:
-    obd_resp[3] = (byte)(LEA_octane_scaler[1] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[1] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[1];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[1];
     break;
   case 0x21a:
-    obd_resp[3] = (byte)(LEA_octane_scaler[2] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[2] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[2];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[2];
     break;
   case 0x21b:
-    obd_resp[3] = (byte)(LEA_octane_scaler[3] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[3] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[3];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[3];
     break;
   case 0x21c:
     obd_resp[3] = CAL_prog_version[0];
@@ -32628,14 +32631,14 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = coolant_temp_engine_stopped;
     break;
   case 0x228:
-    obd_resp[3] = (byte)(obd_ii_accumulated_mass_air >> 0x18);
-    obd_resp[4] = (byte)(obd_ii_accumulated_mass_air >> 0x10);
+    obd_resp[3] = (uint8_t)(obd_ii_accumulated_mass_air >> 0x18);
+    obd_resp[4] = (uint8_t)(obd_ii_accumulated_mass_air >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)obd_ii_accumulated_mass_air;
     break;
   case 0x229:
-    obd_resp[3] = (byte)(obd_ii_ecu_shutdown_timer >> 0x18);
-    obd_resp[4] = (byte)(obd_ii_ecu_shutdown_timer >> 0x10);
+    obd_resp[3] = (uint8_t)(obd_ii_ecu_shutdown_timer >> 0x18);
+    obd_resp[4] = (uint8_t)(obd_ii_ecu_shutdown_timer >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)obd_ii_ecu_shutdown_timer;
     break;
@@ -32644,29 +32647,29 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = load_pct;
     break;
   case 0x22b:
-    obd_resp[3] = (byte)((ushort)vvt_pi_error_inlet_b1 >> 8);
-    obd_resp[4] = (byte)vvt_pi_error_inlet_b1;
+    obd_resp[3] = (uint8_t)((ushort)vvt_pi_error_inlet_b1 >> 8);
+    obd_resp[4] = (uint8_t)vvt_pi_error_inlet_b1;
     mesg_len = 5;
     break;
   case 0x22c:
-    obd_resp[3] = (byte)((ushort)obd_ii_idle_speed_error >> 8);
-    obd_resp[4] = (byte)obd_ii_idle_speed_error;
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_idle_speed_error >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_idle_speed_error;
     mesg_len = 5;
     break;
   case 0x22d:
-    obd_resp[3] = (byte)(ecu_run_timer >> 8);
+    obd_resp[3] = (uint8_t)(ecu_run_timer >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)ecu_run_timer;
+    obd_resp[4] = (uint8_t)ecu_run_timer;
     break;
   case 0x22e:
-    obd_resp[3] = (byte)((ushort)LEA_inj_offset_learn_off_idle_bank1 >> 8);
-    obd_resp[4] = (byte)LEA_inj_offset_learn_off_idle_bank1;
+    obd_resp[3] = (uint8_t)((ushort)LEA_inj_offset_learn_off_idle_bank1 >> 8);
+    obd_resp[4] = (uint8_t)LEA_inj_offset_learn_off_idle_bank1;
     mesg_len = 5;
     break;
   case 0x22f:
-    obd_resp[3] = (byte)((ushort)obd_ii_evap_vapor_concentration >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_evap_vapor_concentration >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_evap_vapor_concentration;
+    obd_resp[4] = (uint8_t)obd_ii_evap_vapor_concentration;
     break;
   case 0x231:
     obd_resp[3] = ign_knock_retard[0];
@@ -32675,82 +32678,82 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(ign_knock_retard[2],ign_knock_retard[3]);
     break;
   case 0x232:
-    obd_resp[3] = (byte)((ushort)idle_air_control_proportional_term >> 8);
-    obd_resp[4] = (byte)idle_air_control_proportional_term;
+    obd_resp[3] = (uint8_t)((ushort)idle_air_control_proportional_term >> 8);
+    obd_resp[4] = (uint8_t)idle_air_control_proportional_term;
     mesg_len = 5;
     break;
   case 0x233:
-    obd_resp[3] = (byte)((uint)idle_air_control_integral_term >> 0x18);
-    obd_resp[4] = (byte)((uint)idle_air_control_integral_term >> 0x10);
+    obd_resp[3] = (uint8_t)((uint)idle_air_control_integral_term >> 0x18);
+    obd_resp[4] = (uint8_t)((uint)idle_air_control_integral_term >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)idle_air_control_integral_term;
     break;
   case 0x234:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[0] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[0] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[0];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[0];
     break;
   case 0x235:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[2] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[2] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[2];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[2];
     break;
   case 0x236:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[3] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[3] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[3];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[3];
     break;
   case 0x237:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[1] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[1] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[1];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[1];
     break;
   case 0x238:
-    obd_resp[3] = (byte)((ushort)obd_ii_max_misfire_results_emissions >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_max_misfire_results_emissions >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_max_misfire_results_emissions;
+    obd_resp[4] = (uint8_t)obd_ii_max_misfire_results_emissions;
     break;
   case 0x239:
     if (obd_ii_misfires_cat_damage_per_bank[1] < obd_ii_misfires_cat_damage_per_bank[0]) {
-      obd_resp[3] = (byte)(obd_ii_misfires_cat_damage_per_bank[0] >> 8);
+      obd_resp[3] = (uint8_t)(obd_ii_misfires_cat_damage_per_bank[0] >> 8);
       mesg_len = 5;
-      obd_resp[4] = (byte)obd_ii_misfires_cat_damage_per_bank[0];
+      obd_resp[4] = (uint8_t)obd_ii_misfires_cat_damage_per_bank[0];
     }
     else {
-      obd_resp[3] = (byte)(obd_ii_misfires_cat_damage_per_bank[1] >> 8);
+      obd_resp[3] = (uint8_t)(obd_ii_misfires_cat_damage_per_bank[1] >> 8);
       mesg_len = 5;
-      obd_resp[4] = (byte)obd_ii_misfires_cat_damage_per_bank[1];
+      obd_resp[4] = (uint8_t)obd_ii_misfires_cat_damage_per_bank[1];
     }
     break;
   case 0x23a:
-    obd_resp[3] = (byte)((ushort)obd_ii_fuel_learn_timer >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_fuel_learn_timer >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_fuel_learn_timer;
+    obd_resp[4] = (uint8_t)obd_ii_fuel_learn_timer;
     break;
   case 0x23b:
-    obd_resp[3] = (byte)(obd_ii_commanded_throttle_actuator >> 8);
-    obd_resp[4] = (byte)obd_ii_commanded_throttle_actuator;
+    obd_resp[3] = (uint8_t)(obd_ii_commanded_throttle_actuator >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_commanded_throttle_actuator;
     mesg_len = 5;
     break;
   case 0x23c:
-    obd_resp[3] = (byte)((ushort)LEA_idle_learn_warm_ac_on >> 8);
-    obd_resp[4] = (byte)LEA_idle_learn_warm_ac_on;
+    obd_resp[3] = (uint8_t)((ushort)LEA_idle_learn_warm_ac_on >> 8);
+    obd_resp[4] = (uint8_t)LEA_idle_learn_warm_ac_on;
     mesg_len = 5;
     break;
   case 0x23d:
-    obd_resp[3] = (byte)((ushort)wheel_speed.LR >> 8);
+    obd_resp[3] = (uint8_t)((ushort)wheel_speed.LR >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)wheel_speed.LR;
+    obd_resp[4] = (uint8_t)wheel_speed.LR;
     break;
   case 0x23e:
-    obd_resp[3] = (byte)((ushort)wheel_speed.RR >> 8);
+    obd_resp[3] = (uint8_t)((ushort)wheel_speed.RR >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)wheel_speed.RR;
+    obd_resp[4] = (uint8_t)wheel_speed.RR;
     break;
   case 0x23f:
-    obd_resp[3] = (byte)((ushort)wheel_speed.LF >> 8);
+    obd_resp[3] = (uint8_t)((ushort)wheel_speed.LF >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)wheel_speed.LF;
+    obd_resp[4] = (uint8_t)wheel_speed.LF;
     break;
   case 0x240:
     obd_resp[3] = obd_ii_mode22_supported_pids_40_60[0];
@@ -32760,28 +32763,28 @@ void obd_ii_mode22_processing(void)
          CONCAT11(obd_ii_mode22_supported_pids_40_60[2],obd_ii_mode22_supported_pids_40_60[3]);
     break;
   case 0x241:
-    obd_resp[3] = (byte)((ushort)wheel_speed.RF >> 8);
+    obd_resp[3] = (uint8_t)((ushort)wheel_speed.RF >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)wheel_speed.RF;
+    obd_resp[4] = (uint8_t)wheel_speed.RF;
     break;
   case 0x244:
-    obd_resp[3] = (byte)((ushort)obd_ii_o2_precat_diag_timer_bank1 >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_o2_precat_diag_timer_bank1 >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_o2_precat_diag_timer_bank1;
+    obd_resp[4] = (uint8_t)obd_ii_o2_precat_diag_timer_bank1;
     break;
   case 0x245:
-    obd_resp[3] = (byte)(tps_16bit >> 8);
-    obd_resp[4] = (byte)tps_16bit;
+    obd_resp[3] = (uint8_t)(tps_16bit >> 8);
+    obd_resp[4] = (uint8_t)tps_16bit;
     mesg_len = 5;
     break;
   case 0x246:
-    obd_resp[3] = (byte)(accel_pedal_pos >> 8);
+    obd_resp[3] = (uint8_t)(accel_pedal_pos >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)accel_pedal_pos;
+    obd_resp[4] = (uint8_t)accel_pedal_pos;
     break;
   case 0x247:
-    obd_resp[3] = (byte)((ushort)obd_ii_eval_leak_check_result >> 8);
-    obd_resp[4] = (byte)obd_ii_eval_leak_check_result;
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_eval_leak_check_result >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_eval_leak_check_result;
     mesg_len = 5;
     break;
   case 0x248:
@@ -32793,58 +32796,58 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_inj_fuel_learn_zone_3_bank1;
     break;
   case 0x24b:
-    obd_resp[3] = (byte)(obd_ii_vvt_inlet_angle_bank2 >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_inlet_angle_bank2;
+    obd_resp[3] = (uint8_t)(obd_ii_vvt_inlet_angle_bank2 >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_inlet_angle_bank2;
     mesg_len = 5;
     break;
   case 0x24c:
-    obd_resp[3] = (byte)((ushort)obd_ii_o2_precat_sw_bank2 >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_o2_precat_sw_bank2 >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_o2_precat_sw_bank2;
+    obd_resp[4] = (uint8_t)obd_ii_o2_precat_sw_bank2;
     break;
   case 0x24d:
-    obd_resp[3] = (byte)(LEA_octane_scaler[4] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[4] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[4];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[4];
     break;
   case 0x24e:
-    obd_resp[3] = (byte)(LEA_octane_scaler[5] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_octane_scaler[5] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_octane_scaler[5];
+    obd_resp[4] = (uint8_t)LEA_octane_scaler[5];
     break;
   case 0x24f:
-    obd_resp[3] = (byte)(vvt_pi_error_inlet_b2 >> 8);
-    obd_resp[4] = (byte)vvt_pi_error_inlet_b2;
+    obd_resp[3] = (uint8_t)(vvt_pi_error_inlet_b2 >> 8);
+    obd_resp[4] = (uint8_t)vvt_pi_error_inlet_b2;
     mesg_len = 5;
     break;
   case 0x250:
-    obd_resp[3] = (byte)((ushort)obd_ii_vvt_exhaust_position_bank1 >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_exhaust_position_bank1;
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_vvt_exhaust_position_bank1 >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_exhaust_position_bank1;
     mesg_len = 5;
     break;
   case 0x251:
-    obd_resp[3] = (byte)((ushort)obd_ii_vvt_exhaust_position_bank2 >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_exhaust_position_bank2;
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_vvt_exhaust_position_bank2 >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_exhaust_position_bank2;
     mesg_len = 5;
     break;
   case 0x252:
-    obd_resp[3] = (byte)(obd_ii_vvt_exhaust_target >> 8);
-    obd_resp[4] = (byte)obd_ii_vvt_exhaust_target;
+    obd_resp[3] = (uint8_t)(obd_ii_vvt_exhaust_target >> 8);
+    obd_resp[4] = (uint8_t)obd_ii_vvt_exhaust_target;
     mesg_len = 5;
     break;
   case 0x253:
-    obd_resp[3] = (byte)(vvt_pi_error_exhaust_b1 >> 8);
-    obd_resp[4] = (byte)vvt_pi_error_exhaust_b1;
+    obd_resp[3] = (uint8_t)(vvt_pi_error_exhaust_b1 >> 8);
+    obd_resp[4] = (uint8_t)vvt_pi_error_exhaust_b1;
     mesg_len = 5;
     break;
   case 0x254:
-    obd_resp[3] = (byte)((ushort)vvt_pi_error_exhaust_b2 >> 8);
-    obd_resp[4] = (byte)vvt_pi_error_exhaust_b2;
+    obd_resp[3] = (uint8_t)((ushort)vvt_pi_error_exhaust_b2 >> 8);
+    obd_resp[4] = (uint8_t)vvt_pi_error_exhaust_b2;
     mesg_len = 5;
     break;
   case 0x255:
-    obd_resp[3] = (byte)((ushort)LEA_inj_offset_learn_off_idle_bank2 >> 8);
-    obd_resp[4] = (byte)LEA_inj_offset_learn_off_idle_bank2;
+    obd_resp[3] = (uint8_t)((ushort)LEA_inj_offset_learn_off_idle_bank2 >> 8);
+    obd_resp[4] = (uint8_t)LEA_inj_offset_learn_off_idle_bank2;
     mesg_len = 5;
     break;
   case 0x256:
@@ -32853,19 +32856,19 @@ void obd_ii_mode22_processing(void)
     obd_resp[4] = ign_knock_retard[5];
     break;
   case 599:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[4] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[4] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[4];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[4];
     break;
   case 600:
-    obd_resp[3] = (byte)((ushort)knock_retard_per_cyl[5] >> 8);
+    obd_resp[3] = (uint8_t)((ushort)knock_retard_per_cyl[5] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)knock_retard_per_cyl[5];
+    obd_resp[4] = (uint8_t)knock_retard_per_cyl[5];
     break;
   case 0x259:
-    obd_resp[3] = (byte)((ushort)obd_ii_o2_precat_diag_timer_bank2 >> 8);
+    obd_resp[3] = (uint8_t)((ushort)obd_ii_o2_precat_diag_timer_bank2 >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)obd_ii_o2_precat_diag_timer_bank2;
+    obd_resp[4] = (uint8_t)obd_ii_o2_precat_diag_timer_bank2;
     break;
   case 0x25a:
     mesg_len = 4;
@@ -32878,29 +32881,29 @@ void obd_ii_mode22_processing(void)
   case 0x25c:
     if ((COD_base.COD[1] >> 0x18 & 1) == 0) {
       mesg_len = 4;
-      obd_resp[3] = 3;
+      obd_resp[3] = '\x03';
     }
     else if ((driver_input_flags[1] & 0x40) == 0) {
       mesg_len = 4;
-      obd_resp[3] = 0;
+      obd_resp[3] = '\0';
     }
     else {
       mesg_len = 4;
-      obd_resp[3] = 1;
+      obd_resp[3] = '\x01';
     }
     break;
   case 0x25d:
     if ((COD_base.COD[1] >> 0x17 & 1) == 0) {
       mesg_len = 4;
-      obd_resp[3] = 3;
+      obd_resp[3] = '\x03';
     }
     else if (sport_button_enable == 0) {
       mesg_len = 4;
-      obd_resp[3] = 0;
+      obd_resp[3] = '\0';
     }
     else {
       mesg_len = 4;
-      obd_resp[3] = 1;
+      obd_resp[3] = '\x01';
     }
     break;
   case 0x25e:
@@ -32908,37 +32911,37 @@ void obd_ii_mode22_processing(void)
       if ((clutch_pos_sensor & 2) == 0) {
         if ((clutch_pos_sensor & 4) == 0) {
           mesg_len = 4;
-          obd_resp[3] = 3;
+          obd_resp[3] = '\x03';
         }
         else {
           mesg_len = 4;
-          obd_resp[3] = 2;
+          obd_resp[3] = '\x02';
         }
       }
       else {
         mesg_len = 4;
-        obd_resp[3] = 1;
+        obd_resp[3] = '\x01';
       }
     }
     else {
       mesg_len = 4;
-      obd_resp[3] = 0;
+      obd_resp[3] = '\0';
     }
     break;
   case 0x25f:
     if ((brake_switch & 0x20) == 0) {
       if ((brake_switch & 0x10) == 0) {
         mesg_len = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         mesg_len = 4;
-        obd_resp[3] = 1;
+        obd_resp[3] = '\x01';
       }
     }
     else {
       mesg_len = 4;
-      obd_resp[3] = 2;
+      obd_resp[3] = '\x02';
     }
     break;
   case 0x260:
@@ -32951,37 +32954,37 @@ void obd_ii_mode22_processing(void)
   case 0x261:
     if ((COD_base.COD[0] >> 0x19 & 7) == 0) {
       mesg_len = 4;
-      obd_resp[3] = 4;
+      obd_resp[3] = '\x04';
     }
     else if ((cruise_status & 2) == 0) {
       if ((cruise_status & 1) == 0) {
         if ((cruise_status & 0x8000) == 0) {
           mesg_len = 4;
-          obd_resp[3] = 0;
+          obd_resp[3] = '\0';
         }
         else {
           mesg_len = 4;
-          obd_resp[3] = 3;
+          obd_resp[3] = '\x03';
         }
       }
       else {
         mesg_len = 4;
-        obd_resp[3] = 2;
+        obd_resp[3] = '\x02';
       }
     }
     else {
       mesg_len = 4;
-      obd_resp[3] = 1;
+      obd_resp[3] = '\x01';
     }
     break;
   case 0x262:
                     // ac evap temp
     if ((short)obd_ii_ac_evap_temp < 0) {
       mesg_len = 4;
-      obd_resp[3] = 0;
+      obd_resp[3] = '\0';
     }
     else if (obd_ii_ac_evap_temp < 0x100) {
-      obd_resp[3] = (byte)obd_ii_ac_evap_temp;
+      obd_resp[3] = (uint8_t)obd_ii_ac_evap_temp;
       mesg_len = 4;
     }
     else {
@@ -32990,42 +32993,42 @@ void obd_ii_mode22_processing(void)
     }
     break;
   case 0x263:
-    obd_resp[3] = (byte)COD_base.COD[1];
+    obd_resp[3] = (uint8_t)COD_base.COD[1];
     obd_resp[4] = COD_base.COD[1]._2_1_;
     mesg_len = 7;
     obd_resp._5_2_ = CONCAT11(COD_base.COD[1]._1_1_,COD_base.COD[1]._0_1_);
     break;
   case 0x264:
-    obd_resp[3] = (byte)COD_base.COD[0];
+    obd_resp[3] = (uint8_t)COD_base.COD[0];
     obd_resp[4] = COD_base.COD[0]._2_1_;
     mesg_len = 7;
     obd_resp._5_2_ = CONCAT11(COD_base.COD[0]._1_1_,COD_base.COD[0]._0_1_);
     break;
   case 0x269:
-    obd_resp[3] = (byte)(clutch_pos_voltage >> 8);
+    obd_resp[3] = (uint8_t)(clutch_pos_voltage >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)clutch_pos_voltage;
+    obd_resp[4] = (uint8_t)clutch_pos_voltage;
     break;
   case 0x26a:
-    obd_resp[3] = (byte)(torque_net_engine_combustion >> 8);
-    obd_resp[4] = (byte)torque_net_engine_combustion;
+    obd_resp[3] = (uint8_t)(torque_net_engine_combustion >> 8);
+    obd_resp[4] = (uint8_t)torque_net_engine_combustion;
     mesg_len = 5;
     break;
   case 0x26b:
-    obd_resp[3] = (byte)((ushort)LEA_idle_learn_cold >> 8);
-    obd_resp[4] = (byte)LEA_idle_learn_cold;
+    obd_resp[3] = (uint8_t)((ushort)LEA_idle_learn_cold >> 8);
+    obd_resp[4] = (uint8_t)LEA_idle_learn_cold;
     mesg_len = 5;
     break;
   case 0x26c:
-    obd_resp[3] = (byte)((ushort)LEA_idle_learn_cold_ac_on >> 8);
-    obd_resp[4] = (byte)LEA_idle_learn_cold_ac_on;
+    obd_resp[3] = (uint8_t)((ushort)LEA_idle_learn_cold_ac_on >> 8);
+    obd_resp[4] = (uint8_t)LEA_idle_learn_cold_ac_on;
     mesg_len = 5;
     break;
   case 0x270:
     if ((COD_base.COD[0] >> 0xd & 7) == 1) {
-      obd_resp[3] = (byte)(paddle_shift_sensor_raw >> 8);
+      obd_resp[3] = (uint8_t)(paddle_shift_sensor_raw >> 8);
       mesg_len = 5;
-      obd_resp[4] = (byte)paddle_shift_sensor_raw;
+      obd_resp[4] = (uint8_t)paddle_shift_sensor_raw;
     }
     break;
   case 0x275:
@@ -33041,182 +33044,182 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(DAT_40001d52,DAT_40001d53);
     break;
   case 0x301:
-    obd_resp[3] = (byte)(LEA_time_at_tps[0] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[0] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[0] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[0] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[0];
     break;
   case 0x302:
-    obd_resp[3] = (byte)(LEA_time_at_tps[1] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[1] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[1] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[1] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[1];
     break;
   case 0x303:
-    obd_resp[3] = (byte)(LEA_time_at_tps[2] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[2] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[2] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[2] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[2];
     break;
   case 0x304:
-    obd_resp[3] = (byte)(LEA_time_at_tps[3] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[3] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[3] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[3] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[3];
     break;
   case 0x305:
-    obd_resp[3] = (byte)(LEA_time_at_tps[4] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[4] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[4] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[4] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[4];
     break;
   case 0x306:
-    obd_resp[3] = (byte)(LEA_time_at_tps[5] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[5] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[5] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[5] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[5];
     break;
   case 0x307:
-    obd_resp[3] = (byte)(LEA_time_at_tps[6] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[6] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[6] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[6] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[6];
     break;
   case 0x308:
-    obd_resp[3] = (byte)(LEA_time_at_tps[7] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_tps[7] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_tps[7] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_tps[7] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_tps[7];
     break;
   case 0x309:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[0] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[0] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[0] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[0] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[0];
     break;
   case 0x30a:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[1] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[1] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[1] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[1] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[1];
     break;
   case 0x30b:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[2] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[2] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[2] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[2] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[2];
     break;
   case 0x30c:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[3] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[3] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[3] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[3] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[3];
     break;
   case 0x30d:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[4] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[4] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[4] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[4] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[4];
     break;
   case 0x30e:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[5] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[5] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[5] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[5] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[5];
     break;
   case 0x30f:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[6] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[6] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[6] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[6] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[6];
     break;
   case 0x310:
-    obd_resp[3] = (byte)(LEA_time_at_rpm[7] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_rpm[7] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_rpm[7] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_rpm[7] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_rpm[7];
     break;
   case 0x311:
-    obd_resp[3] = (byte)(LEA_time_at_speed[0] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[0] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[0] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[0] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[0];
     break;
   case 0x312:
-    obd_resp[3] = (byte)(LEA_time_at_speed[1] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[1] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[1] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[1] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[1];
     break;
   case 0x313:
-    obd_resp[3] = (byte)(LEA_time_at_speed[2] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[2] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[2] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[2] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[2];
     break;
   case 0x314:
-    obd_resp[3] = (byte)(LEA_time_at_speed[3] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[3] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[3] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[3] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[3];
     break;
   case 0x315:
-    obd_resp[3] = (byte)(LEA_time_at_speed[4] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[4] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[4] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[4] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[4];
     break;
   case 0x316:
-    obd_resp[3] = (byte)(LEA_time_at_speed[5] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[5] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[5] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[5] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[5];
     break;
   case 0x317:
-    obd_resp[3] = (byte)(LEA_time_at_speed[6] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[6] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[6] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[6] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[6];
     break;
   case 0x318:
-    obd_resp[3] = (byte)(LEA_time_at_speed[7] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_speed[7] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_speed[7] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_speed[7] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_speed[7];
     break;
   case 0x31a:
-    obd_resp[3] = (byte)(LEA_time_at_coolant[0] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_coolant[0] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_coolant[0] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_coolant[0] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_coolant[0];
     break;
   case 0x31b:
-    obd_resp[3] = (byte)(LEA_time_at_coolant[1] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_coolant[1] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_coolant[1] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_coolant[1] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_coolant[1];
     break;
   case 0x31c:
-    obd_resp[3] = (byte)(LEA_time_at_coolant[2] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_coolant[2] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_coolant[2] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_coolant[2] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_coolant[2];
     break;
   case 0x31d:
-    obd_resp[3] = (byte)(LEA_time_at_coolant[3] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_coolant[3] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_coolant[3] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_coolant[3] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_coolant[3];
     break;
   case 0x31e:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = LEA_perf_max_rpm1_rpm;
     break;
   case 799:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = LEA_perf_max_rpm2_rpm;
     break;
@@ -33227,107 +33230,107 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(DAT_40001d56,DAT_40001d57);
     break;
   case 0x321:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = LEA_perf_max_rpm3_rpm;
     break;
   case 0x322:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = LEA_perf_max_rpm4_rpm;
     break;
   case 0x323:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = LEA_perf_max_rpm5_rpm;
     break;
   case 0x324:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = ZEXT12(LEA_perf_max_rpm1_coolant);
     break;
   case 0x325:
-    obd_resp[3] = (byte)(LEA_perf_max_rpm1_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_perf_max_rpm1_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_rpm1_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_perf_max_rpm1_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_perf_max_rpm1_runtime;
     break;
   case 0x326:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = ZEXT12(LEA_perf_max_rpm2_coolant);
     break;
   case 0x327:
-    obd_resp[3] = (byte)(LEA_perf_max_rpm2_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_perf_max_rpm2_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_rpm2_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_perf_max_rpm2_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_perf_max_rpm2_runtime;
     break;
   case 0x328:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = ZEXT12(LEA_perf_max_rpm3_coolant);
     break;
   case 0x329:
-    obd_resp[3] = (byte)(LEA_perf_max_rpm3_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_perf_max_rpm3_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_rpm3_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_perf_max_rpm3_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_perf_max_rpm3_runtime;
     break;
   case 0x32a:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = ZEXT12(LEA_perf_max_rpm4_coolant);
     break;
   case 0x32b:
-    obd_resp[3] = (byte)(LEA_perf_max_rpm4_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_perf_max_rpm4_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_rpm4_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_perf_max_rpm4_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_perf_max_rpm4_runtime;
     break;
   case 0x32c:
-    obd_resp[3] = 0;
-    obd_resp[4] = 0;
+    obd_resp[3] = '\0';
+    obd_resp[4] = '\0';
     mesg_len = 7;
     obd_resp._5_2_ = ZEXT12(LEA_perf_max_rpm5_coolant);
     break;
   case 0x32e:
-    obd_resp[3] = (byte)(LEA_perf_max_rpm5_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_perf_max_rpm5_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_rpm5_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_perf_max_rpm5_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_perf_max_rpm5_runtime;
     break;
   case 0x32f:
-    obd_resp[3] = (byte)(LEA_perf_max_vehicle_speed[0] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_vehicle_speed[0] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_perf_max_vehicle_speed[0];
+    obd_resp[4] = (uint8_t)LEA_perf_max_vehicle_speed[0];
     break;
   case 0x330:
-    obd_resp[3] = (byte)(LEA_perf_max_vehicle_speed[1] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_vehicle_speed[1] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_perf_max_vehicle_speed[1];
+    obd_resp[4] = (uint8_t)LEA_perf_max_vehicle_speed[1];
     break;
   case 0x331:
-    obd_resp[3] = (byte)(LEA_perf_max_vehicle_speed[2] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_vehicle_speed[2] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_perf_max_vehicle_speed[2];
+    obd_resp[4] = (uint8_t)LEA_perf_max_vehicle_speed[2];
     break;
   case 0x332:
-    obd_resp[3] = (byte)(LEA_perf_max_vehicle_speed[3] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_vehicle_speed[3] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_perf_max_vehicle_speed[3];
+    obd_resp[4] = (uint8_t)LEA_perf_max_vehicle_speed[3];
     break;
   case 0x333:
-    obd_resp[3] = (byte)(LEA_perf_max_vehicle_speed[4] >> 8);
+    obd_resp[3] = (uint8_t)(LEA_perf_max_vehicle_speed[4] >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_perf_max_vehicle_speed[4];
+    obd_resp[4] = (uint8_t)LEA_perf_max_vehicle_speed[4];
     break;
   case 0x334:
     mesg_len = 4;
@@ -33346,43 +33349,43 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_perf_last_0_160kmh_time;
     break;
   case 0x338:
-    obd_resp[3] = (byte)(LEA_engine_run_timer_total >> 0x18);
-    obd_resp[4] = (byte)(LEA_engine_run_timer_total >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_engine_run_timer_total >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_engine_run_timer_total >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_engine_run_timer_total;
     break;
   case 0x339:
-    obd_resp[3] = (byte)(LEA_number_standing_starts >> 8);
+    obd_resp[3] = (uint8_t)(LEA_number_standing_starts >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_number_standing_starts;
+    obd_resp[4] = (uint8_t)LEA_number_standing_starts;
     break;
   case 0x33b:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[0] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[0] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[0] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[0] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[0];
     break;
   case 0x33c:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[1] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[1] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[1] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[1] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[1];
     break;
   case 0x33d:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[2] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[2] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[2] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[2] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[2];
     break;
   case 0x33e:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[3] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[3] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[3] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[3] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[3];
     break;
   case 0x33f:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[4] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[4] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[4] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[4] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[4];
     break;
@@ -33393,8 +33396,8 @@ void obd_ii_mode22_processing(void)
     obd_resp._5_2_ = CONCAT11(DAT_40001d5a,DAT_40001d5b);
     break;
   case 0x341:
-    obd_resp[3] = (byte)(LEA_time_at_lat_accel[5] >> 0x18);
-    obd_resp[4] = (byte)(LEA_time_at_lat_accel[5] >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_time_at_lat_accel[5] >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_time_at_lat_accel[5] >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_time_at_lat_accel[5];
     break;
@@ -33407,18 +33410,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_low_oil_pressure_event1_car_speed;
     break;
   case 0x344:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event1_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event1_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event1_rpm;
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event1_rpm;
     break;
   case 0x345:
-    obd_resp[3] = (byte)((ushort)LEA_low_oil_pressure_event1_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event1_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_low_oil_pressure_event1_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event1_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x346:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event1_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_low_oil_pressure_event1_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event1_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_low_oil_pressure_event1_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_low_oil_pressure_event1_runtime;
     break;
@@ -33431,18 +33434,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_low_oil_pressure_event2_car_speed;
     break;
   case 0x349:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event2_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event2_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event2_rpm;
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event2_rpm;
     break;
   case 0x34a:
-    obd_resp[3] = (byte)((ushort)LEA_low_oil_pressure_event2_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event2_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_low_oil_pressure_event2_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event2_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x34b:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event2_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_low_oil_pressure_event2_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event2_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_low_oil_pressure_event2_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_low_oil_pressure_event2_runtime;
     break;
@@ -33455,18 +33458,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_low_oil_pressure_event3_car_speed;
     break;
   case 0x34e:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event3_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event3_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event3_rpm;
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event3_rpm;
     break;
   case 0x34f:
-    obd_resp[3] = (byte)((ushort)LEA_low_oil_pressure_event3_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_low_oil_pressure_event3_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_low_oil_pressure_event3_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_low_oil_pressure_event3_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x350:
-    obd_resp[3] = (byte)(LEA_low_oil_pressure_event3_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_low_oil_pressure_event3_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_low_oil_pressure_event3_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_low_oil_pressure_event3_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_low_oil_pressure_event3_runtime;
     break;
@@ -33479,18 +33482,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_high_lat_accel_event1_car_speed;
     break;
   case 0x353:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event1_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event1_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_high_lat_accel_event1_rpm;
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event1_rpm;
     break;
   case 0x354:
-    obd_resp[3] = (byte)((ushort)LEA_high_lat_accel_event1_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_high_lat_accel_event1_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_high_lat_accel_event1_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event1_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x355:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event1_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_high_lat_accel_event1_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event1_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_high_lat_accel_event1_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_high_lat_accel_event1_runtime;
     break;
@@ -33503,18 +33506,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_high_lat_accel_event2_car_speed;
     break;
   case 0x358:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event2_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event2_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_high_lat_accel_event2_rpm;
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event2_rpm;
     break;
   case 0x359:
-    obd_resp[3] = (byte)((ushort)LEA_high_lat_accel_event2_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_high_lat_accel_event2_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_high_lat_accel_event2_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event2_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x35a:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event2_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_high_lat_accel_event2_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event2_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_high_lat_accel_event2_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_high_lat_accel_event2_runtime;
     break;
@@ -33527,18 +33530,18 @@ void obd_ii_mode22_processing(void)
     obd_resp[3] = LEA_high_lat_accel_event3_car_speed;
     break;
   case 0x35d:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event3_rpm >> 8);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event3_rpm >> 8);
     mesg_len = 5;
-    obd_resp[4] = (byte)LEA_high_lat_accel_event3_rpm;
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event3_rpm;
     break;
   case 0x35e:
-    obd_resp[3] = (byte)((ushort)LEA_high_lat_accel_event3_lat_accel_peak >> 8);
-    obd_resp[4] = (byte)LEA_high_lat_accel_event3_lat_accel_peak;
+    obd_resp[3] = (uint8_t)((ushort)LEA_high_lat_accel_event3_lat_accel_peak >> 8);
+    obd_resp[4] = (uint8_t)LEA_high_lat_accel_event3_lat_accel_peak;
     mesg_len = 5;
     break;
   case 0x35f:
-    obd_resp[3] = (byte)(LEA_high_lat_accel_event3_runtime >> 0x18);
-    obd_resp[4] = (byte)(LEA_high_lat_accel_event3_runtime >> 0x10);
+    obd_resp[3] = (uint8_t)(LEA_high_lat_accel_event3_runtime >> 0x18);
+    obd_resp[4] = (uint8_t)(LEA_high_lat_accel_event3_runtime >> 0x10);
     mesg_len = 7;
     obd_resp._5_2_ = (undefined2)LEA_high_lat_accel_event3_runtime;
     break;
@@ -33561,8 +33564,8 @@ void obd_ii_mode22_processing(void)
     flexcan_a_obd_send_messages();
     mesg_len = obd_resp._5_2_;
   }
-  obd_resp[5] = (byte)(mesg_len >> 8);
-  obd_resp[6] = (byte)mesg_len;
+  obd_resp[5] = (uint8_t)(mesg_len >> 8);
+  obd_resp[6] = (uint8_t)mesg_len;
   return;
 }
 
@@ -33571,7 +33574,7 @@ void obd_ii_mode22_processing(void)
 void obd_ii_mode04_proccessing(void)
 
 {
-  obd_resp[0] = 0x44;
+  obd_resp[0] = 'D';
   obd_resp_length = 1;
   obd_ii_clear_DTC_and_stored();
   flexcan_a_obd_send_messages();
@@ -33647,923 +33650,924 @@ void obd_ii_mode06_processing(void)
 
 {
   bool bVar1;
-  short sVar3;
-  byte bVar5;
-  uint uVar2;
+  byte bVar2;
   short sVar4;
-  uint uVar6;
-  byte bVar7;
-  short sVar8;
-  u16_factor_1_1000 uVar9;
-  byte bVar11;
-  undefined2 uVar10;
-  short sVar12;
-  byte bVar14;
-  uint16_t uVar13;
-  short sVar15;
-  undefined2 uVar16;
-  short sVar17;
-  u16_factor_1_1000 uVar18;
-  short sVar19;
+  uint8_t uVar6;
+  uint uVar3;
+  short sVar5;
+  uint uVar7;
+  byte bVar8;
+  short sVar9;
+  u16_factor_1_1000 uVar10;
+  uint8_t uVar12;
+  undefined2 uVar11;
+  short sVar13;
+  uint8_t uVar15;
+  uint16_t uVar14;
+  short sVar16;
+  undefined2 uVar17;
+  short sVar18;
+  u16_factor_1_1000 uVar19;
   short sVar20;
   short sVar21;
   short sVar22;
+  short sVar23;
   
-  bVar7 = 1;
-  obd_resp[0] = 0x46;
-  for (uVar6 = 2; (uVar6 & 0xff) < obd_req[0] + 1; uVar6 = uVar6 + 1) {
-    bVar5 = obd_req[uVar6 & 0xff];
-    if (bVar5 == 0x3d) {
+  bVar8 = 1;
+  obd_resp[0] = 'F';
+  for (uVar7 = 2; (uVar7 & 0xff) < obd_req[0] + 1; uVar7 = uVar7 + 1) {
+    bVar2 = obd_req[uVar7 & 0xff];
+    if (bVar2 == 0x3d) {
       if (LEA_obd_ii_P0441_purge_flow_result == 0xff) {
-        uVar10 = 0;
-        sVar12 = 0;
-        sVar4 = 0;
+        uVar11 = 0;
+        sVar13 = 0;
+        sVar5 = 0;
       }
       else {
-        sVar4 = LEA_obd_ii_P0441_purge_flow_result * 10;
-        sVar12 = CAL_evap_system_state_flags_param * -10;
-        uVar10 = 0x7fff;
+        sVar5 = LEA_obd_ii_P0441_purge_flow_result * 10;
+        sVar13 = CAL_evap_system_state_flags_param * -10;
+        uVar11 = 0x7fff;
       }
-      obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 1)] = 0x83;
-      obd_resp[(byte)(bVar7 + 2)] = 0xfd;
-      obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-      obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 5)] = (byte)((ushort)sVar12 >> 8);
-      obd_resp[(byte)(bVar7 + 6)] = (byte)sVar12;
-      bVar5 = bVar7 + 8;
-      obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)uVar10 >> 8);
-      bVar7 = bVar7 + 9;
-      obd_resp[bVar5] = (byte)uVar10;
+      obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 1)] = 0x83;
+      obd_resp[(byte)(bVar8 + 2)] = 0xfd;
+      obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+      obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 5)] = (uint8_t)((ushort)sVar13 >> 8);
+      obd_resp[(byte)(bVar8 + 6)] = (uint8_t)sVar13;
+      bVar2 = bVar8 + 8;
+      obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)uVar11 >> 8);
+      bVar8 = bVar8 + 9;
+      obd_resp[bVar2] = (uint8_t)uVar11;
     }
-    else if (bVar5 < 0x3d) {
-      if (bVar5 == 0x21) {
-        uVar18 = LEA_obd_ii_cat_b1_ratio;
-        uVar9 = CAL_obd_ii_cat_efficiency_ratio_max;
+    else if (bVar2 < 0x3d) {
+      if (bVar2 == 0x21) {
+        uVar19 = LEA_obd_ii_cat_b1_ratio;
+        uVar10 = CAL_obd_ii_cat_efficiency_ratio_max;
         if (LEA_obd_ii_cat_b1_ratio == 0) {
-          uVar18 = 0;
-          uVar9 = 0;
+          uVar19 = 0;
+          uVar10 = 0;
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x80;
-        obd_resp[(byte)(bVar7 + 2)] = 4;
-        obd_resp[(byte)(bVar7 + 3)] = (byte)(uVar18 >> 8);
-        obd_resp[(byte)(bVar7 + 4)] = (byte)uVar18;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar5 = bVar7 + 8;
-        obd_resp[(byte)(bVar7 + 7)] = (byte)(uVar9 >> 8);
-        bVar7 = bVar7 + 9;
-        obd_resp[bVar5] = (byte)uVar9;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x80;
+        obd_resp[(byte)(bVar8 + 2)] = '\x04';
+        obd_resp[(byte)(bVar8 + 3)] = (uint8_t)(uVar19 >> 8);
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)uVar19;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        bVar2 = bVar8 + 8;
+        obd_resp[(byte)(bVar8 + 7)] = (uint8_t)(uVar10 >> 8);
+        bVar8 = bVar8 + 9;
+        obd_resp[bVar2] = (uint8_t)uVar10;
       }
-      else if (bVar5 < 0x21) {
-        if (bVar5 == 5) {
+      else if (bVar2 < 0x21) {
+        if (bVar2 == 5) {
           if ((LEA_obd_ii_precat_b2_l2r_time == 0) || (LEA_obd_ii_precat_b2_r2l_time == 0)) {
-            sVar17 = 0;
-            sVar15 = 0;
-            sVar12 = 0;
+            sVar18 = 0;
+            sVar16 = 0;
+            sVar13 = 0;
+            sVar5 = 0;
+            sVar9 = 0;
             sVar4 = 0;
-            sVar8 = 0;
-            sVar3 = 0;
           }
           else {
-            sVar3 = CAL_o2_threshold_precat.lean * 40;
-            sVar8 = CAL_o2_threshold_precat.rich * 40;
-            sVar4 = LEA_obd_ii_precat_b2_r2l_time * 5;
-            sVar12 = CAL_obd_ii_mode06_o2_switch_time_max * 5;
-            sVar15 = LEA_obd_ii_precat_b2_l2r_time * 5;
-            sVar17 = CAL_obd_ii_mode06_o2_switch_time_min * 5;
+            sVar4 = CAL_o2_threshold_precat.lean * 40;
+            sVar9 = CAL_o2_threshold_precat.rich * 40;
+            sVar5 = LEA_obd_ii_precat_b2_r2l_time * 5;
+            sVar13 = CAL_obd_ii_mode06_o2_switch_time_max * 5;
+            sVar16 = LEA_obd_ii_precat_b2_l2r_time * 5;
+            sVar18 = CAL_obd_ii_mode06_o2_switch_time_min * 5;
           }
           if ((LEA_obd_ii_precat_b2_lean_period == 0) || (LEA_obd_ii_precat_b2_rich_period == 0)) {
-            sVar21 = 0;
             sVar22 = 0;
+            sVar23 = 0;
+            sVar21 = 0;
             sVar20 = 0;
-            sVar19 = 0;
           }
           else {
-            sVar19 = LEA_obd_ii_precat_b2_rich_period * 5;
-            sVar20 = CAL_obd_ii_o2_rich_period_excess_max * 5;
-            sVar22 = LEA_obd_ii_precat_b2_lean_period * 5;
-            sVar21 = CAL_obd_ii_o2_lean_period_excess_max * 5;
+            sVar20 = LEA_obd_ii_precat_b2_rich_period * 5;
+            sVar21 = CAL_obd_ii_o2_rich_period_excess_max * 5;
+            sVar23 = LEA_obd_ii_precat_b2_lean_period * 5;
+            sVar22 = CAL_obd_ii_o2_lean_period_excess_max * 5;
           }
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = 3;
-          obd_resp[(byte)(bVar7 + 2)] = 10;
-          bVar11 = (byte)((ushort)sVar3 >> 8);
-          obd_resp[(byte)(bVar7 + 3)] = bVar11;
-          bVar5 = (byte)sVar3;
-          obd_resp[(byte)(bVar7 + 4)] = bVar5;
-          obd_resp[(byte)(bVar7 + 5)] = bVar11;
-          obd_resp[(byte)(bVar7 + 6)] = bVar5;
-          obd_resp[(byte)(bVar7 + 7)] = bVar11;
-          obd_resp[(byte)(bVar7 + 8)] = bVar5;
-          obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 10)] = 4;
-          obd_resp[(byte)(bVar7 + 0xb)] = 10;
-          bVar11 = (byte)((ushort)sVar8 >> 8);
-          obd_resp[(byte)(bVar7 + 0xc)] = bVar11;
-          bVar5 = (byte)sVar8;
-          obd_resp[(byte)(bVar7 + 0xd)] = bVar5;
-          obd_resp[(byte)(bVar7 + 0xe)] = bVar11;
-          obd_resp[(byte)(bVar7 + 0xf)] = bVar5;
-          obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-          obd_resp[(byte)(bVar7 + 0x11)] = bVar5;
-          obd_resp[(byte)(bVar7 + 0x12)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 0x13)] = 5;
-          obd_resp[(byte)(bVar7 + 0x14)] = 0x10;
-          obd_resp[(byte)(bVar7 + 0x15)] = (byte)((ushort)sVar4 >> 8);
-          obd_resp[(byte)(bVar7 + 0x16)] = (byte)sVar4;
-          obd_resp[(byte)(bVar7 + 0x17)] = 0;
-          obd_resp[(byte)(bVar7 + 0x18)] = 0;
-          obd_resp[(byte)(bVar7 + 0x19)] = (byte)((ushort)sVar12 >> 8);
-          obd_resp[(byte)(bVar7 + 0x1a)] = (byte)sVar12;
-          obd_resp[(byte)(bVar7 + 0x1b)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 0x1c)] = 6;
-          obd_resp[(byte)(bVar7 + 0x1d)] = 0x10;
-          obd_resp[(byte)(bVar7 + 0x1e)] = (byte)((ushort)sVar15 >> 8);
-          obd_resp[(byte)(bVar7 + 0x1f)] = (byte)sVar15;
-          obd_resp[(byte)(bVar7 + 0x20)] = 0;
-          obd_resp[(byte)(bVar7 + 0x21)] = 0;
-          obd_resp[(byte)(bVar7 + 0x22)] = (byte)((ushort)sVar17 >> 8);
-          obd_resp[(byte)(bVar7 + 0x23)] = (byte)sVar17;
-          obd_resp[(byte)(bVar7 + 0x24)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 0x25)] = 0x86;
-          obd_resp[(byte)(bVar7 + 0x26)] = 0x10;
-          obd_resp[(byte)(bVar7 + 0x27)] = (byte)((ushort)sVar19 >> 8);
-          obd_resp[(byte)(bVar7 + 0x28)] = (byte)sVar19;
-          obd_resp[(byte)(bVar7 + 0x29)] = 0;
-          obd_resp[(byte)(bVar7 + 0x2a)] = 0;
-          obd_resp[(byte)(bVar7 + 0x2b)] = (byte)((ushort)sVar20 >> 8);
-          obd_resp[(byte)(bVar7 + 0x2c)] = (byte)sVar20;
-          obd_resp[(byte)(bVar7 + 0x2d)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 0x2e)] = 0x87;
-          obd_resp[(byte)(bVar7 + 0x2f)] = 0x10;
-          obd_resp[(byte)(bVar7 + 0x30)] = (byte)((ushort)sVar22 >> 8);
-          obd_resp[(byte)(bVar7 + 0x31)] = (byte)sVar22;
-          obd_resp[(byte)(bVar7 + 0x32)] = 0;
-          obd_resp[(byte)(bVar7 + 0x33)] = 0;
-          bVar5 = bVar7 + 0x35;
-          obd_resp[(byte)(bVar7 + 0x34)] = (byte)((ushort)sVar21 >> 8);
-          bVar7 = bVar7 + 0x36;
-          obd_resp[bVar5] = (byte)sVar21;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = '\x03';
+          obd_resp[(byte)(bVar8 + 2)] = '\n';
+          uVar12 = (uint8_t)((ushort)sVar4 >> 8);
+          obd_resp[(byte)(bVar8 + 3)] = uVar12;
+          uVar6 = (uint8_t)sVar4;
+          obd_resp[(byte)(bVar8 + 4)] = uVar6;
+          obd_resp[(byte)(bVar8 + 5)] = uVar12;
+          obd_resp[(byte)(bVar8 + 6)] = uVar6;
+          obd_resp[(byte)(bVar8 + 7)] = uVar12;
+          obd_resp[(byte)(bVar8 + 8)] = uVar6;
+          obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 10)] = '\x04';
+          obd_resp[(byte)(bVar8 + 0xb)] = '\n';
+          uVar12 = (uint8_t)((ushort)sVar9 >> 8);
+          obd_resp[(byte)(bVar8 + 0xc)] = uVar12;
+          uVar6 = (uint8_t)sVar9;
+          obd_resp[(byte)(bVar8 + 0xd)] = uVar6;
+          obd_resp[(byte)(bVar8 + 0xe)] = uVar12;
+          obd_resp[(byte)(bVar8 + 0xf)] = uVar6;
+          obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+          obd_resp[(byte)(bVar8 + 0x11)] = uVar6;
+          obd_resp[(byte)(bVar8 + 0x12)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 0x13)] = '\x05';
+          obd_resp[(byte)(bVar8 + 0x14)] = '\x10';
+          obd_resp[(byte)(bVar8 + 0x15)] = (uint8_t)((ushort)sVar5 >> 8);
+          obd_resp[(byte)(bVar8 + 0x16)] = (uint8_t)sVar5;
+          obd_resp[(byte)(bVar8 + 0x17)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x18)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x19)] = (uint8_t)((ushort)sVar13 >> 8);
+          obd_resp[(byte)(bVar8 + 0x1a)] = (uint8_t)sVar13;
+          obd_resp[(byte)(bVar8 + 0x1b)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 0x1c)] = '\x06';
+          obd_resp[(byte)(bVar8 + 0x1d)] = '\x10';
+          obd_resp[(byte)(bVar8 + 0x1e)] = (uint8_t)((ushort)sVar16 >> 8);
+          obd_resp[(byte)(bVar8 + 0x1f)] = (uint8_t)sVar16;
+          obd_resp[(byte)(bVar8 + 0x20)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x21)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x22)] = (uint8_t)((ushort)sVar18 >> 8);
+          obd_resp[(byte)(bVar8 + 0x23)] = (uint8_t)sVar18;
+          obd_resp[(byte)(bVar8 + 0x24)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 0x25)] = 0x86;
+          obd_resp[(byte)(bVar8 + 0x26)] = '\x10';
+          obd_resp[(byte)(bVar8 + 0x27)] = (uint8_t)((ushort)sVar20 >> 8);
+          obd_resp[(byte)(bVar8 + 0x28)] = (uint8_t)sVar20;
+          obd_resp[(byte)(bVar8 + 0x29)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x2a)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x2b)] = (uint8_t)((ushort)sVar21 >> 8);
+          obd_resp[(byte)(bVar8 + 0x2c)] = (uint8_t)sVar21;
+          obd_resp[(byte)(bVar8 + 0x2d)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 0x2e)] = 0x87;
+          obd_resp[(byte)(bVar8 + 0x2f)] = '\x10';
+          obd_resp[(byte)(bVar8 + 0x30)] = (uint8_t)((ushort)sVar23 >> 8);
+          obd_resp[(byte)(bVar8 + 0x31)] = (uint8_t)sVar23;
+          obd_resp[(byte)(bVar8 + 0x32)] = '\0';
+          obd_resp[(byte)(bVar8 + 0x33)] = '\0';
+          bVar2 = bVar8 + 0x35;
+          obd_resp[(byte)(bVar8 + 0x34)] = (uint8_t)((ushort)sVar22 >> 8);
+          bVar8 = bVar8 + 0x36;
+          obd_resp[bVar2] = (uint8_t)sVar22;
         }
-        else if (bVar5 < 5) {
-          if (bVar5 == 1) {
+        else if (bVar2 < 5) {
+          if (bVar2 == 1) {
             if ((LEA_obd_ii_precat_b1_l2r_time == 0) || (LEA_obd_ii_precat_b1_r2l_time == 0)) {
-              sVar17 = 0;
-              sVar15 = 0;
-              sVar12 = 0;
+              sVar18 = 0;
+              sVar16 = 0;
+              sVar13 = 0;
+              sVar5 = 0;
+              sVar9 = 0;
               sVar4 = 0;
-              sVar8 = 0;
-              sVar3 = 0;
             }
             else {
-              sVar3 = CAL_o2_threshold_precat.lean * 0x28;
-              sVar8 = CAL_o2_threshold_precat.rich * 0x28;
-              sVar4 = LEA_obd_ii_precat_b1_r2l_time * 5;
-              sVar12 = CAL_obd_ii_mode06_o2_switch_time_max * 5;
-              sVar15 = LEA_obd_ii_precat_b1_l2r_time * 5;
-              sVar17 = CAL_obd_ii_mode06_o2_switch_time_min * 5;
+              sVar4 = CAL_o2_threshold_precat.lean * 0x28;
+              sVar9 = CAL_o2_threshold_precat.rich * 0x28;
+              sVar5 = LEA_obd_ii_precat_b1_r2l_time * 5;
+              sVar13 = CAL_obd_ii_mode06_o2_switch_time_max * 5;
+              sVar16 = LEA_obd_ii_precat_b1_l2r_time * 5;
+              sVar18 = CAL_obd_ii_mode06_o2_switch_time_min * 5;
             }
             if ((LEA_obd_ii_precat_b1_rich_period == 0) || (LEA_obd_ii_precat_b1_lean_period == 0))
             {
-              sVar21 = 0;
               sVar22 = 0;
+              sVar23 = 0;
+              sVar21 = 0;
               sVar20 = 0;
-              sVar19 = 0;
             }
             else {
-              sVar19 = LEA_obd_ii_precat_b1_rich_period * 5;
-              sVar20 = CAL_obd_ii_o2_rich_period_excess_max * 5;
-              sVar22 = LEA_obd_ii_precat_b1_lean_period * 5;
-              sVar21 = CAL_obd_ii_o2_lean_period_excess_max * 5;
+              sVar20 = LEA_obd_ii_precat_b1_rich_period * 5;
+              sVar21 = CAL_obd_ii_o2_rich_period_excess_max * 5;
+              sVar23 = LEA_obd_ii_precat_b1_lean_period * 5;
+              sVar22 = CAL_obd_ii_o2_lean_period_excess_max * 5;
             }
-            obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 1)] = 3;
-            obd_resp[(byte)(bVar7 + 2)] = 10;
-            bVar11 = (byte)((ushort)sVar3 >> 8);
-            obd_resp[(byte)(bVar7 + 3)] = bVar11;
-            bVar5 = (byte)sVar3;
-            obd_resp[(byte)(bVar7 + 4)] = bVar5;
-            obd_resp[(byte)(bVar7 + 5)] = bVar11;
-            obd_resp[(byte)(bVar7 + 6)] = bVar5;
-            obd_resp[(byte)(bVar7 + 7)] = bVar11;
-            obd_resp[(byte)(bVar7 + 8)] = bVar5;
-            obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 10)] = 4;
-            obd_resp[(byte)(bVar7 + 0xb)] = 10;
-            bVar11 = (byte)((ushort)sVar8 >> 8);
-            obd_resp[(byte)(bVar7 + 0xc)] = bVar11;
-            bVar5 = (byte)sVar8;
-            obd_resp[(byte)(bVar7 + 0xd)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0xe)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0xf)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0x11)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x12)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x13)] = 5;
-            obd_resp[(byte)(bVar7 + 0x14)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x15)] = (byte)((ushort)sVar4 >> 8);
-            obd_resp[(byte)(bVar7 + 0x16)] = (byte)sVar4;
-            obd_resp[(byte)(bVar7 + 0x17)] = 0;
-            obd_resp[(byte)(bVar7 + 0x18)] = 0;
-            obd_resp[(byte)(bVar7 + 0x19)] = (byte)((ushort)sVar12 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1a)] = (byte)sVar12;
-            obd_resp[(byte)(bVar7 + 0x1b)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x1c)] = 6;
-            obd_resp[(byte)(bVar7 + 0x1d)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x1e)] = (byte)((ushort)sVar15 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1f)] = (byte)sVar15;
-            obd_resp[(byte)(bVar7 + 0x20)] = 0;
-            obd_resp[(byte)(bVar7 + 0x21)] = 0;
-            obd_resp[(byte)(bVar7 + 0x22)] = (byte)((ushort)sVar17 >> 8);
-            obd_resp[(byte)(bVar7 + 0x23)] = (byte)sVar17;
-            obd_resp[(byte)(bVar7 + 0x24)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x25)] = 0x86;
-            obd_resp[(byte)(bVar7 + 0x26)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x27)] = (byte)((ushort)sVar19 >> 8);
-            obd_resp[(byte)(bVar7 + 0x28)] = (byte)sVar19;
-            obd_resp[(byte)(bVar7 + 0x29)] = 0;
-            obd_resp[(byte)(bVar7 + 0x2a)] = 0;
-            obd_resp[(byte)(bVar7 + 0x2b)] = (byte)((ushort)sVar20 >> 8);
-            obd_resp[(byte)(bVar7 + 0x2c)] = (byte)sVar20;
-            obd_resp[(byte)(bVar7 + 0x2d)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x2e)] = 0x87;
-            obd_resp[(byte)(bVar7 + 0x2f)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x30)] = (byte)((ushort)sVar22 >> 8);
-            obd_resp[(byte)(bVar7 + 0x31)] = (byte)sVar22;
-            obd_resp[(byte)(bVar7 + 0x32)] = 0;
-            obd_resp[(byte)(bVar7 + 0x33)] = 0;
-            bVar5 = bVar7 + 0x35;
-            obd_resp[(byte)(bVar7 + 0x34)] = (byte)((ushort)sVar21 >> 8);
-            bVar7 = bVar7 + 0x36;
-            obd_resp[bVar5] = (byte)sVar21;
+            obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 1)] = '\x03';
+            obd_resp[(byte)(bVar8 + 2)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar4 >> 8);
+            obd_resp[(byte)(bVar8 + 3)] = uVar12;
+            uVar6 = (uint8_t)sVar4;
+            obd_resp[(byte)(bVar8 + 4)] = uVar6;
+            obd_resp[(byte)(bVar8 + 5)] = uVar12;
+            obd_resp[(byte)(bVar8 + 6)] = uVar6;
+            obd_resp[(byte)(bVar8 + 7)] = uVar12;
+            obd_resp[(byte)(bVar8 + 8)] = uVar6;
+            obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 10)] = '\x04';
+            obd_resp[(byte)(bVar8 + 0xb)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar9 >> 8);
+            obd_resp[(byte)(bVar8 + 0xc)] = uVar12;
+            uVar6 = (uint8_t)sVar9;
+            obd_resp[(byte)(bVar8 + 0xd)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0xe)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0xf)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0x11)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x12)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x13)] = '\x05';
+            obd_resp[(byte)(bVar8 + 0x14)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x15)] = (uint8_t)((ushort)sVar5 >> 8);
+            obd_resp[(byte)(bVar8 + 0x16)] = (uint8_t)sVar5;
+            obd_resp[(byte)(bVar8 + 0x17)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x18)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x19)] = (uint8_t)((ushort)sVar13 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1a)] = (uint8_t)sVar13;
+            obd_resp[(byte)(bVar8 + 0x1b)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x1c)] = '\x06';
+            obd_resp[(byte)(bVar8 + 0x1d)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x1e)] = (uint8_t)((ushort)sVar16 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1f)] = (uint8_t)sVar16;
+            obd_resp[(byte)(bVar8 + 0x20)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x21)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x22)] = (uint8_t)((ushort)sVar18 >> 8);
+            obd_resp[(byte)(bVar8 + 0x23)] = (uint8_t)sVar18;
+            obd_resp[(byte)(bVar8 + 0x24)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x25)] = 0x86;
+            obd_resp[(byte)(bVar8 + 0x26)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x27)] = (uint8_t)((ushort)sVar20 >> 8);
+            obd_resp[(byte)(bVar8 + 0x28)] = (uint8_t)sVar20;
+            obd_resp[(byte)(bVar8 + 0x29)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x2a)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x2b)] = (uint8_t)((ushort)sVar21 >> 8);
+            obd_resp[(byte)(bVar8 + 0x2c)] = (uint8_t)sVar21;
+            obd_resp[(byte)(bVar8 + 0x2d)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x2e)] = 0x87;
+            obd_resp[(byte)(bVar8 + 0x2f)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x30)] = (uint8_t)((ushort)sVar23 >> 8);
+            obd_resp[(byte)(bVar8 + 0x31)] = (uint8_t)sVar23;
+            obd_resp[(byte)(bVar8 + 0x32)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x33)] = '\0';
+            bVar2 = bVar8 + 0x35;
+            obd_resp[(byte)(bVar8 + 0x34)] = (uint8_t)((ushort)sVar22 >> 8);
+            bVar8 = bVar8 + 0x36;
+            obd_resp[bVar2] = (uint8_t)sVar22;
           }
-          else if (bVar5 == 0) {
-            obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 1)] = DAT_40001d60;
-            obd_resp[(byte)(bVar7 + 2)] = DAT_40001d61;
-            bVar5 = bVar7 + 4;
-            obd_resp[(byte)(bVar7 + 3)] = DAT_40001d62;
-            bVar7 = bVar7 + 5;
-            obd_resp[bVar5] = DAT_40001d63;
+          else if (bVar2 == 0) {
+            obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 1)] = DAT_40001d60;
+            obd_resp[(byte)(bVar8 + 2)] = DAT_40001d61;
+            bVar2 = bVar8 + 4;
+            obd_resp[(byte)(bVar8 + 3)] = DAT_40001d62;
+            bVar8 = bVar8 + 5;
+            obd_resp[bVar2] = DAT_40001d63;
           }
-          else if (bVar5 < 3) {
+          else if (bVar2 < 3) {
             if ((LEA_obd_ii_postcat_b1_l2r_time == 0) || (LEA_obd_ii_postcat_b1_r2l_time == 0)) {
-              sVar12 = 0;
-              uVar16 = 0;
-              sVar4 = 0;
-              uVar10 = 0;
-              sVar17 = 0;
-              sVar15 = 0;
+              sVar13 = 0;
+              uVar17 = 0;
+              sVar5 = 0;
+              uVar11 = 0;
+              sVar18 = 0;
+              sVar16 = 0;
             }
             else {
-              sVar15 = CAL_o2_threshold_postcat.lean * 0x28;
-              sVar17 = CAL_o2_threshold_postcat.rich * 0x28;
-              uVar10 = (undefined2)
+              sVar16 = CAL_o2_threshold_postcat.lean * 0x28;
+              sVar18 = CAL_o2_threshold_postcat.rich * 0x28;
+              uVar11 = (undefined2)
                        (((uint)LEA_obd_ii_postcat_b1_r2l_time * 4 +
                         (uint)LEA_obd_ii_postcat_b1_r2l_time) /
                        (uint)CAL_obd_ii_o2_slow_response_sample_count);
-              sVar4 = CAL_obd_ii_o2_slow_response_limit_rich_to_lean * 5;
-              uVar16 = (undefined2)
+              sVar5 = CAL_obd_ii_o2_slow_response_limit_rich_to_lean * 5;
+              uVar17 = (undefined2)
                        (((uint)LEA_obd_ii_postcat_b1_l2r_time * 4 +
                         (uint)LEA_obd_ii_postcat_b1_l2r_time) /
                        (uint)CAL_obd_ii_o2_slow_response_sample_count);
-              sVar12 = CAL_obd_ii_o2_slow_response_limit_lean_to_rich * 5;
+              sVar13 = CAL_obd_ii_o2_slow_response_limit_lean_to_rich * 5;
             }
-            obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 1)] = 3;
-            obd_resp[(byte)(bVar7 + 2)] = 10;
-            bVar11 = (byte)((ushort)sVar15 >> 8);
-            obd_resp[(byte)(bVar7 + 3)] = bVar11;
-            bVar5 = (byte)sVar15;
-            obd_resp[(byte)(bVar7 + 4)] = bVar5;
-            obd_resp[(byte)(bVar7 + 5)] = bVar11;
-            obd_resp[(byte)(bVar7 + 6)] = bVar5;
-            obd_resp[(byte)(bVar7 + 7)] = bVar11;
-            obd_resp[(byte)(bVar7 + 8)] = bVar5;
-            obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 10)] = 4;
-            obd_resp[(byte)(bVar7 + 0xb)] = 10;
-            bVar11 = (byte)((ushort)sVar17 >> 8);
-            obd_resp[(byte)(bVar7 + 0xc)] = bVar11;
-            bVar5 = (byte)sVar17;
-            obd_resp[(byte)(bVar7 + 0xd)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0xe)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0xf)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0x11)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x12)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x13)] = 5;
-            obd_resp[(byte)(bVar7 + 0x14)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x15)] = (byte)((ushort)uVar10 >> 8);
-            obd_resp[(byte)(bVar7 + 0x16)] = (byte)uVar10;
-            obd_resp[(byte)(bVar7 + 0x17)] = 0;
-            obd_resp[(byte)(bVar7 + 0x18)] = 0;
-            obd_resp[(byte)(bVar7 + 0x19)] = (byte)((ushort)sVar4 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1a)] = (byte)sVar4;
-            obd_resp[(byte)(bVar7 + 0x1b)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x1c)] = 6;
-            obd_resp[(byte)(bVar7 + 0x1d)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x1e)] = (byte)((ushort)uVar16 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1f)] = (byte)uVar16;
-            obd_resp[(byte)(bVar7 + 0x20)] = 0;
-            obd_resp[(byte)(bVar7 + 0x21)] = 0;
-            bVar5 = bVar7 + 0x23;
-            obd_resp[(byte)(bVar7 + 0x22)] = (byte)((ushort)sVar12 >> 8);
-            bVar7 = bVar7 + 0x24;
-            obd_resp[bVar5] = (byte)sVar12;
+            obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 1)] = '\x03';
+            obd_resp[(byte)(bVar8 + 2)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar16 >> 8);
+            obd_resp[(byte)(bVar8 + 3)] = uVar12;
+            uVar6 = (uint8_t)sVar16;
+            obd_resp[(byte)(bVar8 + 4)] = uVar6;
+            obd_resp[(byte)(bVar8 + 5)] = uVar12;
+            obd_resp[(byte)(bVar8 + 6)] = uVar6;
+            obd_resp[(byte)(bVar8 + 7)] = uVar12;
+            obd_resp[(byte)(bVar8 + 8)] = uVar6;
+            obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 10)] = '\x04';
+            obd_resp[(byte)(bVar8 + 0xb)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar18 >> 8);
+            obd_resp[(byte)(bVar8 + 0xc)] = uVar12;
+            uVar6 = (uint8_t)sVar18;
+            obd_resp[(byte)(bVar8 + 0xd)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0xe)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0xf)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0x11)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x12)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x13)] = '\x05';
+            obd_resp[(byte)(bVar8 + 0x14)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x15)] = (uint8_t)((ushort)uVar11 >> 8);
+            obd_resp[(byte)(bVar8 + 0x16)] = (uint8_t)uVar11;
+            obd_resp[(byte)(bVar8 + 0x17)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x18)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x19)] = (uint8_t)((ushort)sVar5 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1a)] = (uint8_t)sVar5;
+            obd_resp[(byte)(bVar8 + 0x1b)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x1c)] = '\x06';
+            obd_resp[(byte)(bVar8 + 0x1d)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x1e)] = (uint8_t)((ushort)uVar17 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1f)] = (uint8_t)uVar17;
+            obd_resp[(byte)(bVar8 + 0x20)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x21)] = '\0';
+            bVar2 = bVar8 + 0x23;
+            obd_resp[(byte)(bVar8 + 0x22)] = (uint8_t)((ushort)sVar13 >> 8);
+            bVar8 = bVar8 + 0x24;
+            obd_resp[bVar2] = (uint8_t)sVar13;
           }
         }
-        else if (bVar5 < 0x20) {
-          if (bVar5 < 7) {
+        else if (bVar2 < 0x20) {
+          if (bVar2 < 7) {
             if ((LEA_obd_ii_postcat_b2_l2r_time == 0) || (LEA_obd_ii_postcat_b2_r2l_time == 0)) {
-              sVar12 = 0;
-              uVar16 = 0;
-              sVar4 = 0;
-              uVar10 = 0;
-              sVar17 = 0;
-              sVar15 = 0;
+              sVar13 = 0;
+              uVar17 = 0;
+              sVar5 = 0;
+              uVar11 = 0;
+              sVar18 = 0;
+              sVar16 = 0;
             }
             else {
-              sVar15 = CAL_o2_threshold_postcat.lean * 0x28;
-              sVar17 = CAL_o2_threshold_postcat.rich * 0x28;
-              uVar10 = (undefined2)
+              sVar16 = CAL_o2_threshold_postcat.lean * 0x28;
+              sVar18 = CAL_o2_threshold_postcat.rich * 0x28;
+              uVar11 = (undefined2)
                        (((uint)LEA_obd_ii_postcat_b2_r2l_time * 4 +
                         (uint)LEA_obd_ii_postcat_b2_r2l_time) /
                        (uint)CAL_obd_ii_o2_slow_response_sample_count);
-              sVar4 = CAL_obd_ii_o2_slow_response_limit_rich_to_lean * 5;
-              uVar16 = (undefined2)
+              sVar5 = CAL_obd_ii_o2_slow_response_limit_rich_to_lean * 5;
+              uVar17 = (undefined2)
                        (((uint)LEA_obd_ii_postcat_b2_l2r_time * 4 +
                         (uint)LEA_obd_ii_postcat_b2_l2r_time) /
                        (uint)CAL_obd_ii_o2_slow_response_sample_count);
-              sVar12 = CAL_obd_ii_o2_slow_response_limit_lean_to_rich * 5;
+              sVar13 = CAL_obd_ii_o2_slow_response_limit_lean_to_rich * 5;
             }
-            obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 1)] = 3;
-            obd_resp[(byte)(bVar7 + 2)] = 10;
-            bVar11 = (byte)((ushort)sVar15 >> 8);
-            obd_resp[(byte)(bVar7 + 3)] = bVar11;
-            bVar5 = (byte)sVar15;
-            obd_resp[(byte)(bVar7 + 4)] = bVar5;
-            obd_resp[(byte)(bVar7 + 5)] = bVar11;
-            obd_resp[(byte)(bVar7 + 6)] = bVar5;
-            obd_resp[(byte)(bVar7 + 7)] = bVar11;
-            obd_resp[(byte)(bVar7 + 8)] = bVar5;
-            obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 10)] = 4;
-            obd_resp[(byte)(bVar7 + 0xb)] = 10;
-            bVar11 = (byte)((ushort)sVar17 >> 8);
-            obd_resp[(byte)(bVar7 + 0xc)] = bVar11;
-            bVar5 = (byte)sVar17;
-            obd_resp[(byte)(bVar7 + 0xd)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0xe)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0xf)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-            obd_resp[(byte)(bVar7 + 0x11)] = bVar5;
-            obd_resp[(byte)(bVar7 + 0x12)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x13)] = 5;
-            obd_resp[(byte)(bVar7 + 0x14)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x15)] = (byte)((ushort)uVar10 >> 8);
-            obd_resp[(byte)(bVar7 + 0x16)] = (byte)uVar10;
-            obd_resp[(byte)(bVar7 + 0x17)] = 0;
-            obd_resp[(byte)(bVar7 + 0x18)] = 0;
-            obd_resp[(byte)(bVar7 + 0x19)] = (byte)((ushort)sVar4 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1a)] = (byte)sVar4;
-            obd_resp[(byte)(bVar7 + 0x1b)] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 0x1c)] = 6;
-            obd_resp[(byte)(bVar7 + 0x1d)] = 0x10;
-            obd_resp[(byte)(bVar7 + 0x1e)] = (byte)((ushort)uVar16 >> 8);
-            obd_resp[(byte)(bVar7 + 0x1f)] = (byte)uVar16;
-            obd_resp[(byte)(bVar7 + 0x20)] = 0;
-            obd_resp[(byte)(bVar7 + 0x21)] = 0;
-            bVar5 = bVar7 + 0x23;
-            obd_resp[(byte)(bVar7 + 0x22)] = (byte)((ushort)sVar12 >> 8);
-            bVar7 = bVar7 + 0x24;
-            obd_resp[bVar5] = (byte)sVar12;
+            obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 1)] = '\x03';
+            obd_resp[(byte)(bVar8 + 2)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar16 >> 8);
+            obd_resp[(byte)(bVar8 + 3)] = uVar12;
+            uVar6 = (uint8_t)sVar16;
+            obd_resp[(byte)(bVar8 + 4)] = uVar6;
+            obd_resp[(byte)(bVar8 + 5)] = uVar12;
+            obd_resp[(byte)(bVar8 + 6)] = uVar6;
+            obd_resp[(byte)(bVar8 + 7)] = uVar12;
+            obd_resp[(byte)(bVar8 + 8)] = uVar6;
+            obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 10)] = '\x04';
+            obd_resp[(byte)(bVar8 + 0xb)] = '\n';
+            uVar12 = (uint8_t)((ushort)sVar18 >> 8);
+            obd_resp[(byte)(bVar8 + 0xc)] = uVar12;
+            uVar6 = (uint8_t)sVar18;
+            obd_resp[(byte)(bVar8 + 0xd)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0xe)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0xf)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+            obd_resp[(byte)(bVar8 + 0x11)] = uVar6;
+            obd_resp[(byte)(bVar8 + 0x12)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x13)] = '\x05';
+            obd_resp[(byte)(bVar8 + 0x14)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x15)] = (uint8_t)((ushort)uVar11 >> 8);
+            obd_resp[(byte)(bVar8 + 0x16)] = (uint8_t)uVar11;
+            obd_resp[(byte)(bVar8 + 0x17)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x18)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x19)] = (uint8_t)((ushort)sVar5 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1a)] = (uint8_t)sVar5;
+            obd_resp[(byte)(bVar8 + 0x1b)] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 0x1c)] = '\x06';
+            obd_resp[(byte)(bVar8 + 0x1d)] = '\x10';
+            obd_resp[(byte)(bVar8 + 0x1e)] = (uint8_t)((ushort)uVar17 >> 8);
+            obd_resp[(byte)(bVar8 + 0x1f)] = (uint8_t)uVar17;
+            obd_resp[(byte)(bVar8 + 0x20)] = '\0';
+            obd_resp[(byte)(bVar8 + 0x21)] = '\0';
+            bVar2 = bVar8 + 0x23;
+            obd_resp[(byte)(bVar8 + 0x22)] = (uint8_t)((ushort)sVar13 >> 8);
+            bVar8 = bVar8 + 0x24;
+            obd_resp[bVar2] = (uint8_t)sVar13;
           }
         }
         else {
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = DAT_40001d64;
-          obd_resp[(byte)(bVar7 + 2)] = DAT_40001d65;
-          bVar5 = bVar7 + 4;
-          obd_resp[(byte)(bVar7 + 3)] = DAT_40001d66;
-          bVar7 = bVar7 + 5;
-          obd_resp[bVar5] = DAT_40001d67;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = DAT_40001d64;
+          obd_resp[(byte)(bVar8 + 2)] = DAT_40001d65;
+          bVar2 = bVar8 + 4;
+          obd_resp[(byte)(bVar8 + 3)] = DAT_40001d66;
+          bVar8 = bVar8 + 5;
+          obd_resp[bVar2] = DAT_40001d67;
         }
       }
-      else if (bVar5 == 0x39) {
+      else if (bVar2 == 0x39) {
         bVar1 = LEA_obd_ii_P0455_gross_leak_detected != 0xff;
-        bVar5 = LEA_obd_ii_P0455_gross_leak_detected;
+        uVar6 = LEA_obd_ii_P0455_gross_leak_detected;
         if (!bVar1) {
-          bVar5 = 0;
+          uVar6 = '\0';
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x81;
-        obd_resp[(byte)(bVar7 + 2)] = 0x2e;
-        obd_resp[(byte)(bVar7 + 3)] = 0;
-        obd_resp[(byte)(bVar7 + 4)] = bVar5;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar5 = bVar7 + 8;
-        obd_resp[(byte)(bVar7 + 7)] = 0;
-        bVar7 = bVar7 + 9;
-        obd_resp[bVar5] = bVar1;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x81;
+        obd_resp[(byte)(bVar8 + 2)] = '.';
+        obd_resp[(byte)(bVar8 + 3)] = '\0';
+        obd_resp[(byte)(bVar8 + 4)] = uVar6;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        bVar2 = bVar8 + 8;
+        obd_resp[(byte)(bVar8 + 7)] = '\0';
+        bVar8 = bVar8 + 9;
+        obd_resp[bVar2] = bVar1;
       }
-      else if (bVar5 < 0x39) {
-        if (bVar5 == 0x35) {
+      else if (bVar2 < 0x39) {
+        if (bVar2 == 0x35) {
           if ((LEA_obd_ii_P0011_vvt_error_count == 0xff) ||
-             (bVar5 = LEA_obd_ii_P0011_vvt_error_count, bVar11 = LEA_obd_ii_P0012_vvt_error_count,
-             bVar14 = CAL_obd_ii_vvt_error_fail_count, LEA_obd_ii_P0012_vvt_error_count == 0xff)) {
-            bVar5 = 0;
-            bVar11 = 0;
-            bVar14 = 0;
+             (uVar6 = LEA_obd_ii_P0011_vvt_error_count, uVar12 = LEA_obd_ii_P0012_vvt_error_count,
+             uVar15 = CAL_obd_ii_vvt_error_fail_count, LEA_obd_ii_P0012_vvt_error_count == 0xff)) {
+            uVar6 = '\0';
+            uVar12 = '\0';
+            uVar15 = '\0';
           }
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = 0x88;
-          obd_resp[(byte)(bVar7 + 2)] = 0x11;
-          obd_resp[(byte)(bVar7 + 3)] = 0;
-          obd_resp[(byte)(bVar7 + 4)] = bVar5;
-          obd_resp[(byte)(bVar7 + 5)] = 0;
-          obd_resp[(byte)(bVar7 + 6)] = 0;
-          obd_resp[(byte)(bVar7 + 7)] = 0;
-          obd_resp[(byte)(bVar7 + 8)] = bVar14;
-          obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 10)] = 0x89;
-          obd_resp[(byte)(bVar7 + 0xb)] = 0x11;
-          obd_resp[(byte)(bVar7 + 0xc)] = 0;
-          obd_resp[(byte)(bVar7 + 0xd)] = bVar11;
-          obd_resp[(byte)(bVar7 + 0xe)] = 0;
-          obd_resp[(byte)(bVar7 + 0xf)] = 0;
-          bVar5 = bVar7 + 0x11;
-          obd_resp[(byte)(bVar7 + 0x10)] = 0;
-          bVar7 = bVar7 + 0x12;
-          obd_resp[bVar5] = bVar14;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = 0x88;
+          obd_resp[(byte)(bVar8 + 2)] = '\x11';
+          obd_resp[(byte)(bVar8 + 3)] = '\0';
+          obd_resp[(byte)(bVar8 + 4)] = uVar6;
+          obd_resp[(byte)(bVar8 + 5)] = '\0';
+          obd_resp[(byte)(bVar8 + 6)] = '\0';
+          obd_resp[(byte)(bVar8 + 7)] = '\0';
+          obd_resp[(byte)(bVar8 + 8)] = uVar15;
+          obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 10)] = 0x89;
+          obd_resp[(byte)(bVar8 + 0xb)] = '\x11';
+          obd_resp[(byte)(bVar8 + 0xc)] = '\0';
+          obd_resp[(byte)(bVar8 + 0xd)] = uVar12;
+          obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+          obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+          bVar2 = bVar8 + 0x11;
+          obd_resp[(byte)(bVar8 + 0x10)] = '\0';
+          bVar8 = bVar8 + 0x12;
+          obd_resp[bVar2] = uVar15;
         }
-        else if (bVar5 < 0x35) {
-          if (bVar5 < 0x23) {
-            uVar18 = LEA_obd_ii_cat_b2_ratio;
-            uVar9 = CAL_obd_ii_cat_efficiency_ratio_max;
+        else if (bVar2 < 0x35) {
+          if (bVar2 < 0x23) {
+            uVar19 = LEA_obd_ii_cat_b2_ratio;
+            uVar10 = CAL_obd_ii_cat_efficiency_ratio_max;
             if (LEA_obd_ii_cat_b2_ratio == 0) {
-              uVar18 = 0;
-              uVar9 = 0;
+              uVar19 = 0;
+              uVar10 = 0;
             }
-            obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-            obd_resp[(byte)(bVar7 + 1)] = 0x80;
-            obd_resp[(byte)(bVar7 + 2)] = 4;
-            obd_resp[(byte)(bVar7 + 3)] = (byte)(uVar18 >> 8);
-            obd_resp[(byte)(bVar7 + 4)] = (byte)uVar18;
-            obd_resp[(byte)(bVar7 + 5)] = 0;
-            obd_resp[(byte)(bVar7 + 6)] = 0;
-            bVar5 = bVar7 + 8;
-            obd_resp[(byte)(bVar7 + 7)] = (byte)(uVar9 >> 8);
-            bVar7 = bVar7 + 9;
-            obd_resp[bVar5] = (byte)uVar9;
+            obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+            obd_resp[(byte)(bVar8 + 1)] = 0x80;
+            obd_resp[(byte)(bVar8 + 2)] = '\x04';
+            obd_resp[(byte)(bVar8 + 3)] = (uint8_t)(uVar19 >> 8);
+            obd_resp[(byte)(bVar8 + 4)] = (uint8_t)uVar19;
+            obd_resp[(byte)(bVar8 + 5)] = '\0';
+            obd_resp[(byte)(bVar8 + 6)] = '\0';
+            bVar2 = bVar8 + 8;
+            obd_resp[(byte)(bVar8 + 7)] = (uint8_t)(uVar10 >> 8);
+            bVar8 = bVar8 + 9;
+            obd_resp[bVar2] = (uint8_t)uVar10;
           }
         }
-        else if (bVar5 < 0x37) {
+        else if (bVar2 < 0x37) {
           if ((LEA_obd_ii_P0021_vvt_error_count == 0xff) ||
-             (bVar5 = LEA_obd_ii_P0021_vvt_error_count, bVar11 = LEA_obd_ii_P0022_vvt_error_count,
-             bVar14 = CAL_obd_ii_vvt_error_fail_count, LEA_obd_ii_P0022_vvt_error_count == 0xff)) {
-            bVar5 = 0;
-            bVar11 = 0;
-            bVar14 = 0;
+             (uVar6 = LEA_obd_ii_P0021_vvt_error_count, uVar12 = LEA_obd_ii_P0022_vvt_error_count,
+             uVar15 = CAL_obd_ii_vvt_error_fail_count, LEA_obd_ii_P0022_vvt_error_count == 0xff)) {
+            uVar6 = '\0';
+            uVar12 = '\0';
+            uVar15 = '\0';
           }
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = 0x88;
-          obd_resp[(byte)(bVar7 + 2)] = 0x11;
-          obd_resp[(byte)(bVar7 + 3)] = 0;
-          obd_resp[(byte)(bVar7 + 4)] = bVar5;
-          obd_resp[(byte)(bVar7 + 5)] = 0;
-          obd_resp[(byte)(bVar7 + 6)] = 0;
-          obd_resp[(byte)(bVar7 + 7)] = 0;
-          obd_resp[(byte)(bVar7 + 8)] = bVar14;
-          obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 10)] = 0x89;
-          obd_resp[(byte)(bVar7 + 0xb)] = 0x11;
-          obd_resp[(byte)(bVar7 + 0xc)] = 0;
-          obd_resp[(byte)(bVar7 + 0xd)] = bVar11;
-          obd_resp[(byte)(bVar7 + 0xe)] = 0;
-          obd_resp[(byte)(bVar7 + 0xf)] = 0;
-          bVar5 = bVar7 + 0x11;
-          obd_resp[(byte)(bVar7 + 0x10)] = 0;
-          bVar7 = bVar7 + 0x12;
-          obd_resp[bVar5] = bVar14;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = 0x88;
+          obd_resp[(byte)(bVar8 + 2)] = '\x11';
+          obd_resp[(byte)(bVar8 + 3)] = '\0';
+          obd_resp[(byte)(bVar8 + 4)] = uVar6;
+          obd_resp[(byte)(bVar8 + 5)] = '\0';
+          obd_resp[(byte)(bVar8 + 6)] = '\0';
+          obd_resp[(byte)(bVar8 + 7)] = '\0';
+          obd_resp[(byte)(bVar8 + 8)] = uVar15;
+          obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 10)] = 0x89;
+          obd_resp[(byte)(bVar8 + 0xb)] = '\x11';
+          obd_resp[(byte)(bVar8 + 0xc)] = '\0';
+          obd_resp[(byte)(bVar8 + 0xd)] = uVar12;
+          obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+          obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+          bVar2 = bVar8 + 0x11;
+          obd_resp[(byte)(bVar8 + 0x10)] = '\0';
+          bVar8 = bVar8 + 0x12;
+          obd_resp[bVar2] = uVar15;
         }
       }
-      else if (bVar5 == 0x3b) {
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x82;
-        obd_resp[(byte)(bVar7 + 2)] = 0xfe;
+      else if (bVar2 == 0x3b) {
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x82;
+        obd_resp[(byte)(bVar8 + 2)] = 0xfe;
         if (LEA_obd_ii_P0442_leak_result == 0) {
-          sVar12 = 0;
-          sVar4 = 0;
+          sVar13 = 0;
+          sVar5 = 0;
         }
         else {
           if (LEA_obd_ii_P0442_leak_result < 0) {
-            sVar4 = 0;
+            sVar5 = 0;
           }
           else {
-            sVar4 = LEA_obd_ii_P0442_leak_result * 0x28;
+            sVar5 = LEA_obd_ii_P0442_leak_result * 0x28;
           }
-          sVar12 = (ushort)LEA_obd_ii_P0442_leak_limit * 0x28;
+          sVar13 = (ushort)LEA_obd_ii_P0442_leak_limit * 0x28;
         }
-        obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar5 = bVar7 + 8;
-        obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)sVar12 >> 8);
-        bVar7 = bVar7 + 9;
-        obd_resp[bVar5] = (byte)sVar12;
+        obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        bVar2 = bVar8 + 8;
+        obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)sVar13 >> 8);
+        bVar8 = bVar8 + 9;
+        obd_resp[bVar2] = (uint8_t)sVar13;
       }
-      else if (0x3a < bVar5) {
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x82;
-        obd_resp[(byte)(bVar7 + 2)] = 0xfe;
+      else if (0x3a < bVar2) {
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x82;
+        obd_resp[(byte)(bVar8 + 2)] = 0xfe;
         if (LEA_obd_ii_P0456_decay_result == 0) {
-          sVar12 = 0;
-          sVar4 = 0;
+          sVar13 = 0;
+          sVar5 = 0;
         }
         else {
           if (LEA_obd_ii_P0456_decay_result < 0) {
-            sVar4 = 0;
+            sVar5 = 0;
           }
           else {
-            sVar4 = LEA_obd_ii_P0456_decay_result * 0x28;
+            sVar5 = LEA_obd_ii_P0456_decay_result * 0x28;
           }
-          sVar12 = (ushort)LEA_obd_ii_P0456_decay_limit * 0x28;
+          sVar13 = (ushort)LEA_obd_ii_P0456_decay_limit * 0x28;
         }
-        obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar5 = bVar7 + 8;
-        obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)sVar12 >> 8);
-        bVar7 = bVar7 + 9;
-        obd_resp[bVar5] = (byte)sVar12;
+        obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        bVar2 = bVar8 + 8;
+        obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)sVar13 >> 8);
+        bVar8 = bVar8 + 9;
+        obd_resp[bVar2] = (uint8_t)sVar13;
       }
     }
-    else if (bVar5 == 0xa0) {
-      obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 1)] = DAT_40001d74;
-      obd_resp[(byte)(bVar7 + 2)] = DAT_40001d75;
-      bVar5 = bVar7 + 4;
-      obd_resp[(byte)(bVar7 + 3)] = DAT_40001d76;
-      bVar7 = bVar7 + 5;
-      obd_resp[bVar5] = DAT_40001d77;
+    else if (bVar2 == 0xa0) {
+      obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 1)] = DAT_40001d74;
+      obd_resp[(byte)(bVar8 + 2)] = DAT_40001d75;
+      bVar2 = bVar8 + 4;
+      obd_resp[(byte)(bVar8 + 3)] = DAT_40001d76;
+      bVar8 = bVar8 + 5;
+      obd_resp[bVar2] = DAT_40001d77;
     }
-    else if (bVar5 < 0xa0) {
-      if (bVar5 == 0x80) {
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = DAT_40001d70;
-        obd_resp[(byte)(bVar7 + 2)] = DAT_40001d71;
-        bVar5 = bVar7 + 4;
-        obd_resp[(byte)(bVar7 + 3)] = DAT_40001d72;
-        bVar7 = bVar7 + 5;
-        obd_resp[bVar5] = DAT_40001d73;
+    else if (bVar2 < 0xa0) {
+      if (bVar2 == 0x80) {
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = DAT_40001d70;
+        obd_resp[(byte)(bVar8 + 2)] = DAT_40001d71;
+        bVar2 = bVar8 + 4;
+        obd_resp[(byte)(bVar8 + 3)] = DAT_40001d72;
+        bVar8 = bVar8 + 5;
+        obd_resp[bVar2] = DAT_40001d73;
       }
-      else if (bVar5 < 0x80) {
-        if (bVar5 == 0x60) {
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = DAT_40001d6c;
-          obd_resp[(byte)(bVar7 + 2)] = DAT_40001d6d;
-          bVar5 = bVar7 + 4;
-          obd_resp[(byte)(bVar7 + 3)] = DAT_40001d6e;
-          bVar7 = bVar7 + 5;
-          obd_resp[bVar5] = DAT_40001d6f;
+      else if (bVar2 < 0x80) {
+        if (bVar2 == 0x60) {
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = DAT_40001d6c;
+          obd_resp[(byte)(bVar8 + 2)] = DAT_40001d6d;
+          bVar2 = bVar8 + 4;
+          obd_resp[(byte)(bVar8 + 3)] = DAT_40001d6e;
+          bVar8 = bVar8 + 5;
+          obd_resp[bVar2] = DAT_40001d6f;
         }
-        else if ((bVar5 < 0x60) && (bVar5 == 0x40)) {
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = DAT_40001d68;
-          obd_resp[(byte)(bVar7 + 2)] = DAT_40001d69;
-          bVar5 = bVar7 + 4;
-          obd_resp[(byte)(bVar7 + 3)] = DAT_40001d6a;
-          bVar7 = bVar7 + 5;
-          obd_resp[bVar5] = DAT_40001d6b;
+        else if ((bVar2 < 0x60) && (bVar2 == 0x40)) {
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = DAT_40001d68;
+          obd_resp[(byte)(bVar8 + 2)] = DAT_40001d69;
+          bVar2 = bVar8 + 4;
+          obd_resp[(byte)(bVar8 + 3)] = DAT_40001d6a;
+          bVar8 = bVar8 + 5;
+          obd_resp[bVar2] = DAT_40001d6b;
         }
       }
-      else if (bVar5 == 0x82) {
+      else if (bVar2 == 0x82) {
         if ((LEA_obd_ii_fuel_trim_fail_flags & 2) == 0) {
-          sVar15 = 0;
-          sVar12 = 0;
-          sVar4 = 0;
+          sVar16 = 0;
+          sVar13 = 0;
+          sVar5 = 0;
         }
         else {
-          uVar2 = (char)(LEA_inj_fuel_learn_zone_2_bank2 ^ 0x80) * 500;
-          sVar4 = ((short)((int)uVar2 >> 7) + (ushort)((int)uVar2 < 0 && (uVar2 & 0x7f) != 0)) * 10;
-          sVar12 = CAL_obd_P0172_ltft_limit * -10;
-          sVar15 = CAL_obd_P0171_ltft_limit * 10;
+          uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank2 ^ 0x80) * 500;
+          sVar5 = ((short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) * 10;
+          sVar13 = CAL_obd_P0172_ltft_limit * -10;
+          sVar16 = CAL_obd_P0171_ltft_limit * 10;
         }
-        uVar13 = LEA_obd_ii_P219B_imbalance_result;
-        uVar18 = CAL_obd_ii_o2_imbalance_threshold;
+        uVar14 = LEA_obd_ii_P219B_imbalance_result;
+        uVar19 = CAL_obd_ii_o2_imbalance_threshold;
         if (LEA_obd_ii_P219B_imbalance_result == 0) {
-          uVar13 = 0;
-          uVar18 = 0;
+          uVar14 = 0;
+          uVar19 = 0;
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x84;
-        obd_resp[(byte)(bVar7 + 2)] = 0xaf;
-        obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = (byte)((ushort)sVar12 >> 8);
-        obd_resp[(byte)(bVar7 + 6)] = (byte)sVar12;
-        obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)sVar15 >> 8);
-        obd_resp[(byte)(bVar7 + 8)] = (byte)sVar15;
-        obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 10)] = 0x8a;
-        obd_resp[(byte)(bVar7 + 0xb)] = 3;
-        obd_resp[(byte)(bVar7 + 0xc)] = (byte)(uVar13 >> 8);
-        obd_resp[(byte)(bVar7 + 0xd)] = (byte)uVar13;
-        obd_resp[(byte)(bVar7 + 0xe)] = 0;
-        obd_resp[(byte)(bVar7 + 0xf)] = 0;
-        bVar5 = bVar7 + 0x11;
-        obd_resp[(byte)(bVar7 + 0x10)] = (byte)(uVar18 >> 8);
-        bVar7 = bVar7 + 0x12;
-        obd_resp[bVar5] = (byte)uVar18;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x84;
+        obd_resp[(byte)(bVar8 + 2)] = 0xaf;
+        obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = (uint8_t)((ushort)sVar13 >> 8);
+        obd_resp[(byte)(bVar8 + 6)] = (uint8_t)sVar13;
+        obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)sVar16 >> 8);
+        obd_resp[(byte)(bVar8 + 8)] = (uint8_t)sVar16;
+        obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 10)] = 0x8a;
+        obd_resp[(byte)(bVar8 + 0xb)] = '\x03';
+        obd_resp[(byte)(bVar8 + 0xc)] = (uint8_t)(uVar14 >> 8);
+        obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)uVar14;
+        obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+        obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+        bVar2 = bVar8 + 0x11;
+        obd_resp[(byte)(bVar8 + 0x10)] = (uint8_t)(uVar19 >> 8);
+        bVar8 = bVar8 + 0x12;
+        obd_resp[bVar2] = (uint8_t)uVar19;
       }
-      else if (bVar5 < 0x82) {
+      else if (bVar2 < 0x82) {
         if ((LEA_obd_ii_fuel_trim_fail_flags & 1) == 0) {
-          sVar15 = 0;
-          sVar12 = 0;
-          sVar4 = 0;
+          sVar16 = 0;
+          sVar13 = 0;
+          sVar5 = 0;
         }
         else {
-          uVar2 = (char)(LEA_inj_fuel_learn_zone_2_bank1 ^ 0x80) * 500;
-          sVar4 = ((short)((int)uVar2 >> 7) + (ushort)((int)uVar2 < 0 && (uVar2 & 0x7f) != 0)) * 10;
-          sVar12 = CAL_obd_P0172_ltft_limit * -10;
-          sVar15 = CAL_obd_P0171_ltft_limit * 10;
+          uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank1 ^ 0x80) * 500;
+          sVar5 = ((short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) * 10;
+          sVar13 = CAL_obd_P0172_ltft_limit * -10;
+          sVar16 = CAL_obd_P0171_ltft_limit * 10;
         }
-        uVar13 = LEA_obd_ii_P219A_imbalance_result;
-        uVar18 = CAL_obd_ii_o2_imbalance_threshold;
+        uVar14 = LEA_obd_ii_P219A_imbalance_result;
+        uVar19 = CAL_obd_ii_o2_imbalance_threshold;
         if (LEA_obd_ii_P219A_imbalance_result == 0) {
-          uVar13 = 0;
-          uVar18 = 0;
+          uVar14 = 0;
+          uVar19 = 0;
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0x84;
-        obd_resp[(byte)(bVar7 + 2)] = 0xaf;
-        obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = (byte)((ushort)sVar12 >> 8);
-        obd_resp[(byte)(bVar7 + 6)] = (byte)sVar12;
-        obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)sVar15 >> 8);
-        obd_resp[(byte)(bVar7 + 8)] = (byte)sVar15;
-        obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 10)] = 0x8a;
-        obd_resp[(byte)(bVar7 + 0xb)] = 3;
-        obd_resp[(byte)(bVar7 + 0xc)] = (byte)(uVar13 >> 8);
-        obd_resp[(byte)(bVar7 + 0xd)] = (byte)uVar13;
-        obd_resp[(byte)(bVar7 + 0xe)] = 0;
-        obd_resp[(byte)(bVar7 + 0xf)] = 0;
-        bVar5 = bVar7 + 0x11;
-        obd_resp[(byte)(bVar7 + 0x10)] = (byte)(uVar18 >> 8);
-        bVar7 = bVar7 + 0x12;
-        obd_resp[bVar5] = (byte)uVar18;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = 0x84;
+        obd_resp[(byte)(bVar8 + 2)] = 0xaf;
+        obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = (uint8_t)((ushort)sVar13 >> 8);
+        obd_resp[(byte)(bVar8 + 6)] = (uint8_t)sVar13;
+        obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)sVar16 >> 8);
+        obd_resp[(byte)(bVar8 + 8)] = (uint8_t)sVar16;
+        obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 10)] = 0x8a;
+        obd_resp[(byte)(bVar8 + 0xb)] = '\x03';
+        obd_resp[(byte)(bVar8 + 0xc)] = (uint8_t)(uVar14 >> 8);
+        obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)uVar14;
+        obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+        obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+        bVar2 = bVar8 + 0x11;
+        obd_resp[(byte)(bVar8 + 0x10)] = (uint8_t)(uVar19 >> 8);
+        bVar8 = bVar8 + 0x12;
+        obd_resp[bVar2] = (uint8_t)uVar19;
       }
     }
-    else if (bVar5 == 0xa5) {
+    else if (bVar2 == 0xa5) {
       if (LEA_obd_ii_misfire_results_valid == false) {
-        uVar10 = 0;
-        sVar4 = 0;
+        uVar11 = 0;
+        sVar5 = 0;
       }
       else {
-        sVar4 = LEA_obd_ii_misfire_rate_cyl[3] * 10;
-        uVar10 = 10000;
+        sVar5 = LEA_obd_ii_misfire_rate_cyl[3] * 10;
+        uVar11 = 10000;
         if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-          uVar10 = 1000;
+          uVar11 = 1000;
         }
       }
-      obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 1)] = 0xb;
-      obd_resp[(byte)(bVar7 + 2)] = 0x24;
-      bVar5 = (byte)((ushort)sVar4 >> 8);
-      obd_resp[(byte)(bVar7 + 3)] = bVar5;
-      obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 5)] = 0;
-      obd_resp[(byte)(bVar7 + 6)] = 0;
-      bVar11 = (byte)((ushort)uVar10 >> 8);
-      obd_resp[(byte)(bVar7 + 7)] = bVar11;
-      obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-      obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 10)] = 0xc;
-      obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-      obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-      obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 0xe)] = 0;
-      obd_resp[(byte)(bVar7 + 0xf)] = 0;
-      bVar5 = bVar7 + 0x11;
-      obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-      bVar7 = bVar7 + 0x12;
-      obd_resp[bVar5] = (byte)uVar10;
+      obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 1)] = '\v';
+      obd_resp[(byte)(bVar8 + 2)] = '$';
+      uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+      obd_resp[(byte)(bVar8 + 3)] = uVar6;
+      obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 5)] = '\0';
+      obd_resp[(byte)(bVar8 + 6)] = '\0';
+      uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+      obd_resp[(byte)(bVar8 + 7)] = uVar12;
+      obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+      obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 10)] = '\f';
+      obd_resp[(byte)(bVar8 + 0xb)] = '/';
+      obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+      obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+      obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+      bVar2 = bVar8 + 0x11;
+      obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+      bVar8 = bVar8 + 0x12;
+      obd_resp[bVar2] = (uint8_t)uVar11;
     }
-    else if (bVar5 < 0xa5) {
-      if (bVar5 == 0xa3) {
+    else if (bVar2 < 0xa5) {
+      if (bVar2 == 0xa3) {
         if (LEA_obd_ii_misfire_results_valid == false) {
-          uVar10 = 0;
-          sVar4 = 0;
+          uVar11 = 0;
+          sVar5 = 0;
         }
         else {
-          sVar4 = LEA_obd_ii_misfire_rate_cyl[1] * 10;
-          uVar10 = 10000;
+          sVar5 = LEA_obd_ii_misfire_rate_cyl[1] * 10;
+          uVar11 = 10000;
           if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-            uVar10 = 1000;
+            uVar11 = 1000;
           }
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0xb;
-        obd_resp[(byte)(bVar7 + 2)] = 0x24;
-        bVar5 = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 3)] = bVar5;
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar11 = (byte)((ushort)uVar10 >> 8);
-        obd_resp[(byte)(bVar7 + 7)] = bVar11;
-        obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-        obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 10)] = 0xc;
-        obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-        obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-        obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 0xe)] = 0;
-        obd_resp[(byte)(bVar7 + 0xf)] = 0;
-        bVar5 = bVar7 + 0x11;
-        obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-        bVar7 = bVar7 + 0x12;
-        obd_resp[bVar5] = (byte)uVar10;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = '\v';
+        obd_resp[(byte)(bVar8 + 2)] = '$';
+        uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 3)] = uVar6;
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+        obd_resp[(byte)(bVar8 + 7)] = uVar12;
+        obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+        obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 10)] = '\f';
+        obd_resp[(byte)(bVar8 + 0xb)] = '/';
+        obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+        obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+        obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+        bVar2 = bVar8 + 0x11;
+        obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+        bVar8 = bVar8 + 0x12;
+        obd_resp[bVar2] = (uint8_t)uVar11;
       }
-      else if (bVar5 < 0xa3) {
-        if (bVar5 < 0xa2) {
+      else if (bVar2 < 0xa3) {
+        if (bVar2 < 0xa2) {
           if (LEA_obd_ii_misfire_results_valid == false) {
-            sVar12 = 0;
-            sVar4 = 0;
+            sVar13 = 0;
+            sVar5 = 0;
           }
           else {
-            sVar4 = obd_ii_max_misfire_results_emissions * 10;
-            sVar12 = (ushort)misfire_emissions_limit * 10;
+            sVar5 = obd_ii_max_misfire_results_emissions * 10;
+            sVar13 = (ushort)misfire_emissions_limit * 10;
           }
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = 0x85;
-          obd_resp[(byte)(bVar7 + 2)] = 0x2f;
-          obd_resp[(byte)(bVar7 + 3)] = (byte)((ushort)sVar4 >> 8);
-          obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-          obd_resp[(byte)(bVar7 + 5)] = 0;
-          obd_resp[(byte)(bVar7 + 6)] = 0;
-          bVar5 = bVar7 + 8;
-          obd_resp[(byte)(bVar7 + 7)] = (byte)((ushort)sVar12 >> 8);
-          bVar7 = bVar7 + 9;
-          obd_resp[bVar5] = (byte)sVar12;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = 0x85;
+          obd_resp[(byte)(bVar8 + 2)] = '/';
+          obd_resp[(byte)(bVar8 + 3)] = (uint8_t)((ushort)sVar5 >> 8);
+          obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+          obd_resp[(byte)(bVar8 + 5)] = '\0';
+          obd_resp[(byte)(bVar8 + 6)] = '\0';
+          bVar2 = bVar8 + 8;
+          obd_resp[(byte)(bVar8 + 7)] = (uint8_t)((ushort)sVar13 >> 8);
+          bVar8 = bVar8 + 9;
+          obd_resp[bVar2] = (uint8_t)sVar13;
         }
         else {
           if (LEA_obd_ii_misfire_results_valid == false) {
-            uVar10 = 0;
-            sVar4 = 0;
+            uVar11 = 0;
+            sVar5 = 0;
           }
           else {
-            sVar4 = LEA_obd_ii_misfire_rate_cyl[0] * 10;
-            uVar10 = 10000;
+            sVar5 = LEA_obd_ii_misfire_rate_cyl[0] * 10;
+            uVar11 = 10000;
             if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-              uVar10 = 1000;
+              uVar11 = 1000;
             }
           }
-          obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 1)] = 0xb;
-          obd_resp[(byte)(bVar7 + 2)] = 0x24;
-          bVar5 = (byte)((ushort)sVar4 >> 8);
-          obd_resp[(byte)(bVar7 + 3)] = bVar5;
-          obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-          obd_resp[(byte)(bVar7 + 5)] = 0;
-          obd_resp[(byte)(bVar7 + 6)] = 0;
-          bVar11 = (byte)((ushort)uVar10 >> 8);
-          obd_resp[(byte)(bVar7 + 7)] = bVar11;
-          obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-          obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-          obd_resp[(byte)(bVar7 + 10)] = 0xc;
-          obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-          obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-          obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-          obd_resp[(byte)(bVar7 + 0xe)] = 0;
-          obd_resp[(byte)(bVar7 + 0xf)] = 0;
-          bVar5 = bVar7 + 0x11;
-          obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-          bVar7 = bVar7 + 0x12;
-          obd_resp[bVar5] = (byte)uVar10;
+          obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 1)] = '\v';
+          obd_resp[(byte)(bVar8 + 2)] = '$';
+          uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+          obd_resp[(byte)(bVar8 + 3)] = uVar6;
+          obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+          obd_resp[(byte)(bVar8 + 5)] = '\0';
+          obd_resp[(byte)(bVar8 + 6)] = '\0';
+          uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+          obd_resp[(byte)(bVar8 + 7)] = uVar12;
+          obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+          obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+          obd_resp[(byte)(bVar8 + 10)] = '\f';
+          obd_resp[(byte)(bVar8 + 0xb)] = '/';
+          obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+          obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+          obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+          obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+          bVar2 = bVar8 + 0x11;
+          obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+          bVar8 = bVar8 + 0x12;
+          obd_resp[bVar2] = (uint8_t)uVar11;
         }
       }
       else {
         if (LEA_obd_ii_misfire_results_valid == false) {
-          uVar10 = 0;
-          sVar4 = 0;
+          uVar11 = 0;
+          sVar5 = 0;
         }
         else {
-          sVar4 = LEA_obd_ii_misfire_rate_cyl[2] * 10;
-          uVar10 = 10000;
+          sVar5 = LEA_obd_ii_misfire_rate_cyl[2] * 10;
+          uVar11 = 10000;
           if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-            uVar10 = 1000;
+            uVar11 = 1000;
           }
         }
-        obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 1)] = 0xb;
-        obd_resp[(byte)(bVar7 + 2)] = 0x24;
-        bVar5 = (byte)((ushort)sVar4 >> 8);
-        obd_resp[(byte)(bVar7 + 3)] = bVar5;
-        obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 5)] = 0;
-        obd_resp[(byte)(bVar7 + 6)] = 0;
-        bVar11 = (byte)((ushort)uVar10 >> 8);
-        obd_resp[(byte)(bVar7 + 7)] = bVar11;
-        obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-        obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-        obd_resp[(byte)(bVar7 + 10)] = 0xc;
-        obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-        obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-        obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-        obd_resp[(byte)(bVar7 + 0xe)] = 0;
-        obd_resp[(byte)(bVar7 + 0xf)] = 0;
-        bVar5 = bVar7 + 0x11;
-        obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-        bVar7 = bVar7 + 0x12;
-        obd_resp[bVar5] = (byte)uVar10;
+        obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 1)] = '\v';
+        obd_resp[(byte)(bVar8 + 2)] = '$';
+        uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+        obd_resp[(byte)(bVar8 + 3)] = uVar6;
+        obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 5)] = '\0';
+        obd_resp[(byte)(bVar8 + 6)] = '\0';
+        uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+        obd_resp[(byte)(bVar8 + 7)] = uVar12;
+        obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+        obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+        obd_resp[(byte)(bVar8 + 10)] = '\f';
+        obd_resp[(byte)(bVar8 + 0xb)] = '/';
+        obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+        obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+        obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+        obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+        bVar2 = bVar8 + 0x11;
+        obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+        bVar8 = bVar8 + 0x12;
+        obd_resp[bVar2] = (uint8_t)uVar11;
       }
     }
-    else if (bVar5 == 0xa7) {
+    else if (bVar2 == 0xa7) {
       if (LEA_obd_ii_misfire_results_valid == false) {
-        uVar10 = 0;
-        sVar4 = 0;
+        uVar11 = 0;
+        sVar5 = 0;
       }
       else {
-        sVar4 = LEA_obd_ii_misfire_rate_cyl[5] * 10;
-        uVar10 = 10000;
+        sVar5 = LEA_obd_ii_misfire_rate_cyl[5] * 10;
+        uVar11 = 10000;
         if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-          uVar10 = 1000;
+          uVar11 = 1000;
         }
       }
-      obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 1)] = 0xb;
-      obd_resp[(byte)(bVar7 + 2)] = 0x24;
-      bVar5 = (byte)((ushort)sVar4 >> 8);
-      obd_resp[(byte)(bVar7 + 3)] = bVar5;
-      obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 5)] = 0;
-      obd_resp[(byte)(bVar7 + 6)] = 0;
-      bVar11 = (byte)((ushort)uVar10 >> 8);
-      obd_resp[(byte)(bVar7 + 7)] = bVar11;
-      obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-      obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 10)] = 0xc;
-      obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-      obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-      obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 0xe)] = 0;
-      obd_resp[(byte)(bVar7 + 0xf)] = 0;
-      bVar5 = bVar7 + 0x11;
-      obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-      bVar7 = bVar7 + 0x12;
-      obd_resp[bVar5] = (byte)uVar10;
+      obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 1)] = '\v';
+      obd_resp[(byte)(bVar8 + 2)] = '$';
+      uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+      obd_resp[(byte)(bVar8 + 3)] = uVar6;
+      obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 5)] = '\0';
+      obd_resp[(byte)(bVar8 + 6)] = '\0';
+      uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+      obd_resp[(byte)(bVar8 + 7)] = uVar12;
+      obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+      obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 10)] = '\f';
+      obd_resp[(byte)(bVar8 + 0xb)] = '/';
+      obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+      obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+      obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+      bVar2 = bVar8 + 0x11;
+      obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+      bVar8 = bVar8 + 0x12;
+      obd_resp[bVar2] = (uint8_t)uVar11;
     }
-    else if (bVar5 < 0xa7) {
+    else if (bVar2 < 0xa7) {
       if (LEA_obd_ii_misfire_results_valid == false) {
-        uVar10 = 0;
-        sVar4 = 0;
+        uVar11 = 0;
+        sVar5 = 0;
       }
       else {
-        sVar4 = LEA_obd_ii_misfire_rate_cyl[4] * 10;
-        uVar10 = 10000;
+        sVar5 = LEA_obd_ii_misfire_rate_cyl[4] * 10;
+        uVar11 = 10000;
         if (misfire_emissions_limit < obd_ii_max_misfire_results_emissions) {
-          uVar10 = 1000;
+          uVar11 = 1000;
         }
       }
-      obd_resp[bVar7] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 1)] = 0xb;
-      obd_resp[(byte)(bVar7 + 2)] = 0x24;
-      bVar5 = (byte)((ushort)sVar4 >> 8);
-      obd_resp[(byte)(bVar7 + 3)] = bVar5;
-      obd_resp[(byte)(bVar7 + 4)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 5)] = 0;
-      obd_resp[(byte)(bVar7 + 6)] = 0;
-      bVar11 = (byte)((ushort)uVar10 >> 8);
-      obd_resp[(byte)(bVar7 + 7)] = bVar11;
-      obd_resp[(byte)(bVar7 + 8)] = (byte)uVar10;
-      obd_resp[(byte)(bVar7 + 9)] = obd_req[uVar6 & 0xff];
-      obd_resp[(byte)(bVar7 + 10)] = 0xc;
-      obd_resp[(byte)(bVar7 + 0xb)] = 0x2f;
-      obd_resp[(byte)(bVar7 + 0xc)] = bVar5;
-      obd_resp[(byte)(bVar7 + 0xd)] = (byte)sVar4;
-      obd_resp[(byte)(bVar7 + 0xe)] = 0;
-      obd_resp[(byte)(bVar7 + 0xf)] = 0;
-      bVar5 = bVar7 + 0x11;
-      obd_resp[(byte)(bVar7 + 0x10)] = bVar11;
-      bVar7 = bVar7 + 0x12;
-      obd_resp[bVar5] = (byte)uVar10;
+      obd_resp[bVar8] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 1)] = '\v';
+      obd_resp[(byte)(bVar8 + 2)] = '$';
+      uVar6 = (uint8_t)((ushort)sVar5 >> 8);
+      obd_resp[(byte)(bVar8 + 3)] = uVar6;
+      obd_resp[(byte)(bVar8 + 4)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 5)] = '\0';
+      obd_resp[(byte)(bVar8 + 6)] = '\0';
+      uVar12 = (uint8_t)((ushort)uVar11 >> 8);
+      obd_resp[(byte)(bVar8 + 7)] = uVar12;
+      obd_resp[(byte)(bVar8 + 8)] = (uint8_t)uVar11;
+      obd_resp[(byte)(bVar8 + 9)] = obd_req[uVar7 & 0xff];
+      obd_resp[(byte)(bVar8 + 10)] = '\f';
+      obd_resp[(byte)(bVar8 + 0xb)] = '/';
+      obd_resp[(byte)(bVar8 + 0xc)] = uVar6;
+      obd_resp[(byte)(bVar8 + 0xd)] = (uint8_t)sVar5;
+      obd_resp[(byte)(bVar8 + 0xe)] = '\0';
+      obd_resp[(byte)(bVar8 + 0xf)] = '\0';
+      bVar2 = bVar8 + 0x11;
+      obd_resp[(byte)(bVar8 + 0x10)] = uVar12;
+      bVar8 = bVar8 + 0x12;
+      obd_resp[bVar2] = (uint8_t)uVar11;
     }
   }
-  if (bVar7 < 2) {
+  if (bVar8 < 2) {
     obd_ii_defer_send = true;
   }
   else {
-    obd_resp_length = (ushort)bVar7;
+    obd_resp_length = (ushort)bVar8;
     flexcan_a_obd_send_messages();
   }
   return;
@@ -34578,14 +34582,14 @@ void obd_ii_mode07_processing(void)
   byte i;
   uint uVar2;
   
-  obd_resp[0] = 0x47;
+  obd_resp[0] = 'G';
   obd_resp[1] = obd_DTC_pending_count;
   uVar2 = 2;
   for (i = 0; i < obd_DTC_pending_count; i = i + 1) {
     uVar1 = uVar2 + 1;
-    obd_resp[uVar2 & 0xff] = (byte)((ushort)obd_DTC_pending[i] >> 8);
+    obd_resp[uVar2 & 0xff] = (uint8_t)((ushort)obd_DTC_pending[i] >> 8);
     uVar2 = uVar2 + 2;
-    obd_resp[uVar1 & 0xff] = (byte)obd_DTC_pending[i];
+    obd_resp[uVar1 & 0xff] = (uint8_t)obd_DTC_pending[i];
   }
   obd_resp_length = (ushort)uVar2 & 0xff;
   flexcan_a_obd_send_messages();
@@ -34626,7 +34630,7 @@ void obd_ii_mode08_processing(void)
   uint i;
   
   bVar2 = 1;
-  obd_resp[0] = 0x48;
+  obd_resp[0] = 'H';
   obd_resp_length = obd_resp_length + 1;
   for (i = 2; (i & 0xff) < obd_req[0] + 1; i = i + 1) {
     if (obd_req[i & 0xff] == 0) {
@@ -34641,21 +34645,21 @@ void obd_ii_mode08_processing(void)
     else if (obd_req[i & 0xff] == 1) {
       if ((obd_ii_engine_speed == 0) && (CAL_obd_ii_mode08_evap_test_duration != 0)) {
         obd_resp[bVar2] = obd_req[i & 0xff];
-        obd_resp[(byte)(bVar2 + 1)] = 0;
-        obd_resp[(byte)(bVar2 + 2)] = 0;
-        obd_resp[(byte)(bVar2 + 3)] = 0;
+        obd_resp[(byte)(bVar2 + 1)] = '\0';
+        obd_resp[(byte)(bVar2 + 2)] = '\0';
+        obd_resp[(byte)(bVar2 + 3)] = '\0';
         bVar1 = bVar2 + 5;
-        obd_resp[(byte)(bVar2 + 4)] = 0;
+        obd_resp[(byte)(bVar2 + 4)] = '\0';
         bVar2 = bVar2 + 6;
-        obd_resp[bVar1] = 0;
+        obd_resp[bVar1] = '\0';
         obd_ii_mode08_active_test_mask = 0;
         obd_ii_mode08_evap_test_timer = CAL_obd_ii_mode08_evap_test_duration;
         obd_ii_mode2f_flags_state = obd_ii_mode2f_flags_state | 0x4000000;
       }
       else {
-        obd_resp[0] = 0x7f;
+        obd_resp[0] = '\x7f';
         obd_resp[1] = obd_req[1];
-        obd_resp[2] = 0x22;
+        obd_resp[2] = '\"';
         obd_resp_length = 3;
         flexcan_a_obd_send_messages();
         obd_ii_mode2f_flags_state = obd_ii_mode2f_flags_state & 0xfbffffff;
@@ -34789,7 +34793,7 @@ void obd_ii_mode09_processing(void)
   byte bVar2;
   
   bVar1 = 1;
-  obd_resp[0] = 0x49;
+  obd_resp[0] = 'I';
   obd_resp_length = obd_resp_length + 1;
   for (i = 2; (i & 0xff) < obd_req[0] + 1; i = i + 1) {
     if (obd_req[i & 0xff] == 0) {
@@ -34804,7 +34808,7 @@ void obd_ii_mode09_processing(void)
     else if (obd_req[i & 0xff] == 2) {
                     // VIN
       obd_resp[bVar1] = obd_req[i & 0xff];
-      obd_resp[(byte)(bVar1 + 1)] = 1;
+      obd_resp[(byte)(bVar1 + 1)] = '\x01';
       bVar1 = bVar1 + 2;
       for (bVar2 = 0; bVar2 < 0x11; bVar2 = bVar2 + 1) {
         obd_resp[bVar1] = COD_base.vin[bVar2];
@@ -34814,7 +34818,7 @@ void obd_ii_mode09_processing(void)
     else if (obd_req[i & 0xff] == 4) {
                     // Calibratin ID (ASCII)
       obd_resp[bVar1] = obd_req[i & 0xff];
-      obd_resp[(byte)(bVar1 + 1)] = 1;
+      obd_resp[(byte)(bVar1 + 1)] = '\x01';
       bVar1 = bVar1 + 2;
       for (bVar2 = 0; bVar2 < 16; bVar2 = bVar2 + 1) {
         obd_resp[bVar1] = obd_calibration_id[bVar2];
@@ -34824,64 +34828,64 @@ void obd_ii_mode09_processing(void)
     else if (obd_req[i & 0xff] == 6) {
                     // Calibration Verification Numbers (CVN)
       obd_resp[bVar1] = obd_req[i & 0xff];
-      obd_resp[(byte)(bVar1 + 1)] = 1;
-      obd_resp[(byte)(bVar1 + 2)] = 0;
-      obd_resp[(byte)(bVar1 + 3)] = 0;
+      obd_resp[(byte)(bVar1 + 1)] = '\x01';
+      obd_resp[(byte)(bVar1 + 2)] = '\0';
+      obd_resp[(byte)(bVar1 + 3)] = '\0';
       bVar2 = bVar1 + 5;
-      obd_resp[(byte)(bVar1 + 4)] = (byte)(calibration_verification_number >> 8);
+      obd_resp[(byte)(bVar1 + 4)] = (uint8_t)(calibration_verification_number >> 8);
       bVar1 = bVar1 + 6;
-      obd_resp[bVar2] = (byte)calibration_verification_number;
+      obd_resp[bVar2] = (uint8_t)calibration_verification_number;
     }
     else if (obd_req[i & 0xff] == 8) {
       obd_resp[bVar1] = obd_req[i & 0xff];
-      obd_resp[(byte)(bVar1 + 1)] = 0x14;
-      obd_resp[(byte)(bVar1 + 2)] = (byte)(LEA_obd_iumpr_conditions_encountered_counter >> 8);
-      obd_resp[(byte)(bVar1 + 3)] = (byte)LEA_obd_iumpr_conditions_encountered_counter;
-      obd_resp[(byte)(bVar1 + 4)] = (byte)(LEA_obd_iumpr_ignition_cycle_counter >> 8);
-      obd_resp[(byte)(bVar1 + 5)] = (byte)LEA_obd_iumpr_ignition_cycle_counter;
-      obd_resp[(byte)(bVar1 + 6)] = (byte)((ushort)DAT_40005c64 >> 8);
-      obd_resp[(byte)(bVar1 + 7)] = (byte)DAT_40005c64;
-      obd_resp[(byte)(bVar1 + 8)] = (byte)((ushort)DAT_40005c62 >> 8);
-      obd_resp[(byte)(bVar1 + 9)] = (byte)DAT_40005c62;
-      obd_resp[(byte)(bVar1 + 10)] = (byte)((ushort)DAT_40005c6c >> 8);
-      obd_resp[(byte)(bVar1 + 0xb)] = (byte)DAT_40005c6c;
-      obd_resp[(byte)(bVar1 + 0xc)] = (byte)((ushort)DAT_40005c6a >> 8);
-      obd_resp[(byte)(bVar1 + 0xd)] = (byte)DAT_40005c6a;
-      obd_resp[(byte)(bVar1 + 0xe)] = (byte)((ushort)DAT_40005c54 >> 8);
-      obd_resp[(byte)(bVar1 + 0xf)] = (byte)DAT_40005c54;
-      obd_resp[(byte)(bVar1 + 0x10)] = (byte)((ushort)DAT_40005c52 >> 8);
-      obd_resp[(byte)(bVar1 + 0x11)] = (byte)DAT_40005c52;
-      obd_resp[(byte)(bVar1 + 0x12)] = (byte)((ushort)DAT_40005c5c >> 8);
-      obd_resp[(byte)(bVar1 + 0x13)] = (byte)DAT_40005c5c;
-      obd_resp[(byte)(bVar1 + 0x14)] = (byte)((ushort)DAT_40005c5a >> 8);
-      obd_resp[(byte)(bVar1 + 0x15)] = (byte)DAT_40005c5a;
-      obd_resp[(byte)(bVar1 + 0x16)] = (byte)((ushort)DAT_40005c74 >> 8);
-      obd_resp[(byte)(bVar1 + 0x17)] = (byte)DAT_40005c74;
-      obd_resp[(byte)(bVar1 + 0x18)] = (byte)((ushort)DAT_40005c72 >> 8);
-      obd_resp[(byte)(bVar1 + 0x19)] = (byte)DAT_40005c72;
-      obd_resp[(byte)(bVar1 + 0x1a)] = 0;
-      obd_resp[(byte)(bVar1 + 0x1b)] = 0;
-      obd_resp[(byte)(bVar1 + 0x1c)] = 0;
-      obd_resp[(byte)(bVar1 + 0x1d)] = 0;
-      obd_resp[(byte)(bVar1 + 0x1e)] = (byte)((ushort)DAT_40005c7c >> 8);
-      obd_resp[(byte)(bVar1 + 0x1f)] = (byte)DAT_40005c7c;
-      obd_resp[(byte)(bVar1 + 0x20)] = (byte)((ushort)DAT_40005c7a >> 8);
-      obd_resp[(byte)(bVar1 + 0x21)] = (byte)DAT_40005c7a;
-      obd_resp[(byte)(bVar1 + 0x22)] = (byte)((ushort)DAT_40005c84 >> 8);
-      obd_resp[(byte)(bVar1 + 0x23)] = (byte)DAT_40005c84;
-      obd_resp[(byte)(bVar1 + 0x24)] = (byte)((ushort)DAT_40005c82 >> 8);
-      obd_resp[(byte)(bVar1 + 0x25)] = (byte)DAT_40005c82;
-      obd_resp[(byte)(bVar1 + 0x26)] = (byte)((ushort)DAT_40005c8c >> 8);
-      obd_resp[(byte)(bVar1 + 0x27)] = (byte)DAT_40005c8c;
+      obd_resp[(byte)(bVar1 + 1)] = '\x14';
+      obd_resp[(byte)(bVar1 + 2)] = (uint8_t)(LEA_obd_iumpr_conditions_encountered_counter >> 8);
+      obd_resp[(byte)(bVar1 + 3)] = (uint8_t)LEA_obd_iumpr_conditions_encountered_counter;
+      obd_resp[(byte)(bVar1 + 4)] = (uint8_t)(LEA_obd_iumpr_ignition_cycle_counter >> 8);
+      obd_resp[(byte)(bVar1 + 5)] = (uint8_t)LEA_obd_iumpr_ignition_cycle_counter;
+      obd_resp[(byte)(bVar1 + 6)] = (uint8_t)((ushort)DAT_40005c64 >> 8);
+      obd_resp[(byte)(bVar1 + 7)] = (uint8_t)DAT_40005c64;
+      obd_resp[(byte)(bVar1 + 8)] = (uint8_t)((ushort)DAT_40005c62 >> 8);
+      obd_resp[(byte)(bVar1 + 9)] = (uint8_t)DAT_40005c62;
+      obd_resp[(byte)(bVar1 + 10)] = (uint8_t)((ushort)DAT_40005c6c >> 8);
+      obd_resp[(byte)(bVar1 + 0xb)] = (uint8_t)DAT_40005c6c;
+      obd_resp[(byte)(bVar1 + 0xc)] = (uint8_t)((ushort)DAT_40005c6a >> 8);
+      obd_resp[(byte)(bVar1 + 0xd)] = (uint8_t)DAT_40005c6a;
+      obd_resp[(byte)(bVar1 + 0xe)] = (uint8_t)((ushort)DAT_40005c54 >> 8);
+      obd_resp[(byte)(bVar1 + 0xf)] = (uint8_t)DAT_40005c54;
+      obd_resp[(byte)(bVar1 + 0x10)] = (uint8_t)((ushort)DAT_40005c52 >> 8);
+      obd_resp[(byte)(bVar1 + 0x11)] = (uint8_t)DAT_40005c52;
+      obd_resp[(byte)(bVar1 + 0x12)] = (uint8_t)((ushort)DAT_40005c5c >> 8);
+      obd_resp[(byte)(bVar1 + 0x13)] = (uint8_t)DAT_40005c5c;
+      obd_resp[(byte)(bVar1 + 0x14)] = (uint8_t)((ushort)DAT_40005c5a >> 8);
+      obd_resp[(byte)(bVar1 + 0x15)] = (uint8_t)DAT_40005c5a;
+      obd_resp[(byte)(bVar1 + 0x16)] = (uint8_t)((ushort)DAT_40005c74 >> 8);
+      obd_resp[(byte)(bVar1 + 0x17)] = (uint8_t)DAT_40005c74;
+      obd_resp[(byte)(bVar1 + 0x18)] = (uint8_t)((ushort)DAT_40005c72 >> 8);
+      obd_resp[(byte)(bVar1 + 0x19)] = (uint8_t)DAT_40005c72;
+      obd_resp[(byte)(bVar1 + 0x1a)] = '\0';
+      obd_resp[(byte)(bVar1 + 0x1b)] = '\0';
+      obd_resp[(byte)(bVar1 + 0x1c)] = '\0';
+      obd_resp[(byte)(bVar1 + 0x1d)] = '\0';
+      obd_resp[(byte)(bVar1 + 0x1e)] = (uint8_t)((ushort)DAT_40005c7c >> 8);
+      obd_resp[(byte)(bVar1 + 0x1f)] = (uint8_t)DAT_40005c7c;
+      obd_resp[(byte)(bVar1 + 0x20)] = (uint8_t)((ushort)DAT_40005c7a >> 8);
+      obd_resp[(byte)(bVar1 + 0x21)] = (uint8_t)DAT_40005c7a;
+      obd_resp[(byte)(bVar1 + 0x22)] = (uint8_t)((ushort)DAT_40005c84 >> 8);
+      obd_resp[(byte)(bVar1 + 0x23)] = (uint8_t)DAT_40005c84;
+      obd_resp[(byte)(bVar1 + 0x24)] = (uint8_t)((ushort)DAT_40005c82 >> 8);
+      obd_resp[(byte)(bVar1 + 0x25)] = (uint8_t)DAT_40005c82;
+      obd_resp[(byte)(bVar1 + 0x26)] = (uint8_t)((ushort)DAT_40005c8c >> 8);
+      obd_resp[(byte)(bVar1 + 0x27)] = (uint8_t)DAT_40005c8c;
       bVar2 = bVar1 + 0x29;
-      obd_resp[(byte)(bVar1 + 0x28)] = (byte)((ushort)DAT_40005c8a >> 8);
+      obd_resp[(byte)(bVar1 + 0x28)] = (uint8_t)((ushort)DAT_40005c8a >> 8);
       bVar1 = bVar1 + 0x2a;
-      obd_resp[bVar2] = (byte)DAT_40005c8a;
+      obd_resp[bVar2] = (uint8_t)DAT_40005c8a;
     }
     else if (obd_req[i & 0xff] == 10) {
                     // ECU Name (ASCII)
       obd_resp[bVar1] = obd_req[i & 0xff];
-      obd_resp[(byte)(bVar1 + 1)] = 1;
+      obd_resp[(byte)(bVar1 + 1)] = '\x01';
       obd_resp[(byte)(bVar1 + 2)] = 'E';
       obd_resp[(byte)(bVar1 + 3)] = 'C';
       obd_resp[(byte)(bVar1 + 4)] = 'M';
@@ -34901,9 +34905,9 @@ void obd_ii_mode09_processing(void)
       obd_resp[(byte)(bVar1 + 0x12)] = 'o';
       obd_resp[(byte)(bVar1 + 0x13)] = 'l';
       bVar2 = bVar1 + 0x15;
-      obd_resp[(byte)(bVar1 + 0x14)] = 0;
+      obd_resp[(byte)(bVar1 + 0x14)] = '\0';
       bVar1 = bVar1 + 0x16;
-      obd_resp[bVar2] = 0;
+      obd_resp[bVar2] = '\0';
     }
   }
   if (bVar1 < 2) {
@@ -36401,10 +36405,10 @@ void obd_ii_dtc_update_o2_response(void)
 void obd_status_latch_update(void)
 
 {
-  DAT_40001e40 = DAT_40001e40 | ~CONCAT11(DAT_40002c8d,DAT_40002c8a);
-  DAT_40001e44 = DAT_40001e44 | ~CONCAT11(DAT_40002c8c,DAT_40002c8b);
-  DAT_40001e46 = DAT_40001e46 | ~(ushort)DAT_40002c8e;
-  DAT_40001e48 = DAT_40001e48 | ~CONCAT11(DAT_40002c8f,DAT_40002c90);
+  DAT_40001e40 = DAT_40001e40 | ~CONCAT11(injector_driver_spi_diag_hi,injector_driver_spi_diag_lo);
+  DAT_40001e44 = DAT_40001e44 | ~CONCAT11(output_driver_spi_diag_1,output_driver_spi_diag_2);
+  DAT_40001e46 = DAT_40001e46 | ~(ushort)output_driver_spi_diag_0;
+  DAT_40001e48 = DAT_40001e48 | ~CONCAT11(relay_driver_spi_rx_hi,relay_driver_spi_rx_lo);
   return;
 }
 
@@ -39360,7 +39364,7 @@ void obd_ii_mode2F_processing(void)
   
   bVar1 = obd_req[4];
   uVar4 = 1;
-  obd_resp[0] = 0x6f;
+  obd_resp[0] = 'o';
   switch(CONCAT11(obd_req[2],obd_req[3])) {
   case 0x100:
     obd_resp[1] = obd_req[2];
@@ -39397,7 +39401,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 1) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39435,7 +39439,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 2) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39473,7 +39477,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 4) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39511,7 +39515,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 8) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39549,7 +39553,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x10) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39587,7 +39591,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x20) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -39664,8 +39668,8 @@ void obd_ii_mode2F_processing(void)
       obd_ii_mode2f_flags_enabled = obd_ii_mode2f_flags_enabled | 0x8000;
       obd_resp[1] = obd_req[2];
       obd_resp[2] = obd_req[3];
-      obd_resp[3] = (byte)(obd_ii_mode2f_tach_commanded >> 10);
-      obd_resp[4] = (byte)(obd_ii_mode2f_tach_commanded >> 2);
+      obd_resp[3] = (uint8_t)(obd_ii_mode2f_tach_commanded >> 10);
+      obd_resp[4] = (uint8_t)(obd_ii_mode2f_tach_commanded >> 2);
       uVar4 = 5;
     }
     else {
@@ -39972,7 +39976,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x40) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40010,7 +40014,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x80) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40048,7 +40052,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x100) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40086,7 +40090,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x200) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40124,7 +40128,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x400) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40162,7 +40166,7 @@ void obd_ii_mode2F_processing(void)
       }
       if ((obd_ii_mode2f_flags_enabled & 0x800) == 0) {
         uVar4 = 4;
-        obd_resp[3] = 0;
+        obd_resp[3] = '\0';
       }
       else {
         uVar4 = 4;
@@ -40257,9 +40261,9 @@ void obd_ii_mode2F_processing(void)
 void obd_ii_mode_3F_processing(void)
 
 {
-  obd_resp[0] = 0x7f;
+  obd_resp[0] = '\x7f';
   obd_resp[1] = obd_req[1];
-  obd_resp[2] = 0x22;
+  obd_resp[2] = '\"';
   obd_resp_length = 3;
   flexcan_a_obd_send_messages();
   return;
@@ -40506,16 +40510,16 @@ void obd_ii_build_catalyst_monitor_data(void)
            CONCAT11(obd_engine_tests_available,obd_engine_tests_available);
       return;
     }
-    (&DAT_40005c90)[(uint)bVar2 * 8] = LEA_obd_iumpr_denominator[bVar2];
-    (&DAT_40005c92)[(uint)bVar2 * 0x10] = 0;
-    (&DAT_40005c94)[(uint)bVar2 * 8] = LEA_obd_iumpr_numerator[bVar2];
-    (&DAT_40005c96)[(uint)bVar2 * 0x10] = 0;
-    (&DAT_40005c9a)[(uint)bVar2 * 0x10] = 0;
-    (&DAT_40005c9b)[(uint)bVar2 * 0x10] = 0;
-    (&DAT_40005c9c)[(uint)bVar2 * 8] = (&DAT_40000e28)[bVar2];
+    obd_iumpr_monitor[bVar2].denominator = LEA_obd_iumpr_denominator[bVar2];
+    obd_iumpr_monitor[bVar2].denominator_blocked = '\0';
+    obd_iumpr_monitor[bVar2].numerator = LEA_obd_iumpr_numerator[bVar2];
+    obd_iumpr_monitor[bVar2].numerator_blocked = '\0';
+    obd_iumpr_monitor[bVar2].pending_a = '\0';
+    obd_iumpr_monitor[bVar2].pending_b = '\0';
+    obd_iumpr_monitor[bVar2].monitor_id = (&DAT_40000e28)[bVar2];
     for (bVar1 = 0; bVar1 < 8; bVar1 = bVar1 + 1) {
       if (bVar2 < local_20[bVar1]) {
-        (&DAT_40005c9e)[(uint)bVar2 * 0x10] = bVar1;
+        obd_iumpr_monitor[bVar2].group = bVar1;
         break;
       }
     }
@@ -40608,13 +40612,13 @@ void obd_ii_catalyst_o2_monitors_main(void)
   }
   for (i = 0; i < 0x13; i = i + 1) {
     if ((*(&PTR_LEA_obd_ii_P0133_flags_40000e50)[i] & 0xf4) == 0) {
-      (&DAT_40005c9a)[(uint)i * 0x10] = 0;
+      obd_iumpr_monitor[i].pending_a = '\0';
       if ((*(&PTR_LEA_obd_ii_P0133_flags_40000e50)[i] & 8) != 0) {
-        (&DAT_40005c9b)[(uint)i * 0x10] = 1;
+        obd_iumpr_monitor[i].pending_b = '\x01';
       }
     }
     else {
-      (&DAT_40005c9a)[(uint)i * 0x10] = 1;
+      obd_iumpr_monitor[i].pending_a = '\x01';
     }
   }
   bVar4 = 0;
@@ -40622,35 +40626,35 @@ void obd_ii_catalyst_o2_monitors_main(void)
     if (0x12 < bVar4) {
       return;
     }
-    if ((&DAT_40005c9c)[(uint)bVar4 * 8] == 0x85) {
+    if (obd_iumpr_monitor[bVar4].monitor_id == 0x85) {
       if ((DAT_40001ff0 & 0x10) == 0) goto LAB_0009539c;
 LAB_000953cc:
-      if (((&DAT_40005c9b)[(uint)bVar4 * 0x10] != '\0') &&
-         ((((&DAT_40005c96)[(uint)bVar4 * 0x10] == '\0' &&
-           ((&DAT_40005c9a)[(uint)bVar4 * 0x10] == '\0')) && ((DAT_40001ff0 & 4) == 0)))) {
+      if ((obd_iumpr_monitor[bVar4].pending_b != '\0') &&
+         (((obd_iumpr_monitor[bVar4].numerator_blocked == '\0' &&
+           (obd_iumpr_monitor[bVar4].pending_a == '\0')) && ((DAT_40001ff0 & 4) == 0)))) {
         obd_iumpr_increment_numerator(bVar4);
       }
     }
-    else if ((&DAT_40005c9c)[(uint)bVar4 * 8] == 0x99) {
+    else if (obd_iumpr_monitor[bVar4].monitor_id == 0x99) {
 LAB_0009539c:
-      if (((&DAT_40005c9c)[(uint)bVar4 * 8] == 0x99) && ((DAT_40001ff0 & 0x20) != 0))
+      if ((obd_iumpr_monitor[bVar4].monitor_id == 0x99) && ((DAT_40001ff0 & 0x20) != 0))
       goto LAB_000953cc;
     }
-    else if ((((&DAT_40005c9b)[(uint)bVar4 * 0x10] != '\0') &&
-             ((&DAT_40005c96)[(uint)bVar4 * 0x10] == '\0')) &&
-            (((&DAT_40005c9a)[(uint)bVar4 * 0x10] == '\0' && ((DAT_40001ff0 & 4) == 0)))) {
+    else if (((obd_iumpr_monitor[bVar4].pending_b != '\0') &&
+             (obd_iumpr_monitor[bVar4].numerator_blocked == '\0')) &&
+            ((obd_iumpr_monitor[bVar4].pending_a == '\0' && ((DAT_40001ff0 & 4) == 0)))) {
       obd_iumpr_increment_numerator(bVar4);
     }
-    if ((&DAT_40005c9e)[(uint)bVar4 * 0x10] == '\x05') {
-      if ((((((DAT_40001ff0 & 2) != 0) && ((&DAT_40005c92)[(uint)bVar4 * 0x10] == '\0')) &&
-           ((&DAT_40005c9a)[(uint)bVar4 * 0x10] == '\0')) &&
+    if (obd_iumpr_monitor[bVar4].group == '\x05') {
+      if ((((((DAT_40001ff0 & 2) != 0) && (obd_iumpr_monitor[bVar4].denominator_blocked == '\0')) &&
+           (obd_iumpr_monitor[bVar4].pending_a == '\0')) &&
           ((DAT_40001ff8 == 0 && ((CAL_obd_ii_P0456 & 7) != 0)))) &&
          (((DAT_40001ff0 & 8) != 0 && ((DAT_40001ff0 & 4) == 0)))) {
         obd_iumpr_increment_denominator(bVar4);
       }
     }
-    else if ((((DAT_40001ff0 & 2) != 0) && ((&DAT_40005c92)[(uint)bVar4 * 0x10] == '\0')) &&
-            (((&DAT_40005c9a)[(uint)bVar4 * 0x10] == '\0' && ((DAT_40001ff0 & 4) == 0)))) {
+    else if ((((DAT_40001ff0 & 2) != 0) && (obd_iumpr_monitor[bVar4].denominator_blocked == '\0'))
+            && ((obd_iumpr_monitor[bVar4].pending_a == '\0' && ((DAT_40001ff0 & 4) == 0)))) {
       obd_iumpr_increment_denominator(bVar4);
     }
     bVar4 = bVar4 + 1;
@@ -40662,17 +40666,17 @@ LAB_0009539c:
 void obd_iumpr_increment_numerator(byte param_1)
 
 {
-  if ((ushort)(&DAT_40005c94)[(uint)param_1 * 8] < 0xffff) {
-    (&DAT_40005c94)[(uint)param_1 * 8] = (&DAT_40005c94)[(uint)param_1 * 8] + 1;
+  if (obd_iumpr_monitor[param_1].numerator < 0xffff) {
+    obd_iumpr_monitor[param_1].numerator = obd_iumpr_monitor[param_1].numerator + 1;
   }
   else {
-    (&DAT_40005c90)[(uint)param_1 * 8] = (ushort)(&DAT_40005c90)[(uint)param_1 * 8] >> 1;
-    (&DAT_40005c94)[(uint)param_1 * 8] = (ushort)(&DAT_40005c94)[(uint)param_1 * 8] >> 1;
-    (&DAT_40005c94)[(uint)param_1 * 8] = (&DAT_40005c94)[(uint)param_1 * 8] + 1;
+    obd_iumpr_monitor[param_1].denominator = obd_iumpr_monitor[param_1].denominator >> 1;
+    obd_iumpr_monitor[param_1].numerator = obd_iumpr_monitor[param_1].numerator >> 1;
+    obd_iumpr_monitor[param_1].numerator = obd_iumpr_monitor[param_1].numerator + 1;
   }
-  LEA_obd_iumpr_numerator[param_1] = (&DAT_40005c94)[(uint)param_1 * 8];
-  LEA_obd_iumpr_denominator[param_1] = (&DAT_40005c90)[(uint)param_1 * 8];
-  (&DAT_40005c96)[(uint)param_1 * 0x10] = 1;
+  LEA_obd_iumpr_numerator[param_1] = obd_iumpr_monitor[param_1].numerator;
+  LEA_obd_iumpr_denominator[param_1] = obd_iumpr_monitor[param_1].denominator;
+  obd_iumpr_monitor[param_1].numerator_blocked = '\x01';
   obd_iumpr_compute_ratio(param_1);
   return;
 }
@@ -40682,17 +40686,17 @@ void obd_iumpr_increment_numerator(byte param_1)
 void obd_iumpr_increment_denominator(byte param_1)
 
 {
-  if ((ushort)(&DAT_40005c90)[(uint)param_1 * 8] < 0xffff) {
-    (&DAT_40005c90)[(uint)param_1 * 8] = (&DAT_40005c90)[(uint)param_1 * 8] + 1;
+  if (obd_iumpr_monitor[param_1].denominator < 0xffff) {
+    obd_iumpr_monitor[param_1].denominator = obd_iumpr_monitor[param_1].denominator + 1;
   }
   else {
-    (&DAT_40005c90)[(uint)param_1 * 8] = (ushort)(&DAT_40005c90)[(uint)param_1 * 8] >> 1;
-    (&DAT_40005c94)[(uint)param_1 * 8] = (ushort)(&DAT_40005c94)[(uint)param_1 * 8] >> 1;
-    (&DAT_40005c90)[(uint)param_1 * 8] = (&DAT_40005c90)[(uint)param_1 * 8] + 1;
+    obd_iumpr_monitor[param_1].denominator = obd_iumpr_monitor[param_1].denominator >> 1;
+    obd_iumpr_monitor[param_1].numerator = obd_iumpr_monitor[param_1].numerator >> 1;
+    obd_iumpr_monitor[param_1].denominator = obd_iumpr_monitor[param_1].denominator + 1;
   }
-  LEA_obd_iumpr_numerator[param_1] = (&DAT_40005c94)[(uint)param_1 * 8];
-  LEA_obd_iumpr_denominator[param_1] = (&DAT_40005c90)[(uint)param_1 * 8];
-  (&DAT_40005c92)[(uint)param_1 * 0x10] = 1;
+  LEA_obd_iumpr_numerator[param_1] = obd_iumpr_monitor[param_1].numerator;
+  LEA_obd_iumpr_denominator[param_1] = obd_iumpr_monitor[param_1].denominator;
+  obd_iumpr_monitor[param_1].denominator_blocked = '\x01';
   obd_iumpr_compute_ratio(param_1);
   return;
 }
@@ -40704,20 +40708,21 @@ void obd_iumpr_compute_ratio(byte param_1)
 {
   ulonglong uVar1;
   
-  if ((&DAT_40005c94)[(uint)param_1 * 8] == 0) {
-    (&DAT_40005c98)[(uint)param_1 * 8] = 0;
+  if (obd_iumpr_monitor[param_1].numerator == 0) {
+    obd_iumpr_monitor[param_1].ratio = 0;
   }
-  else if (((&DAT_40005c90)[(uint)param_1 * 8] == 0) && ((&DAT_40005c94)[(uint)param_1 * 8] != 0)) {
-    (&DAT_40005c98)[(uint)param_1 * 8] = 0xffff;
+  else if ((obd_iumpr_monitor[param_1].denominator == 0) &&
+          (obd_iumpr_monitor[param_1].numerator != 0)) {
+    obd_iumpr_monitor[param_1].ratio = 0xffff;
   }
   else {
-    uVar1 = ((ulonglong)(ushort)(&DAT_40005c94)[(uint)param_1 * 8] * 0x2005) /
-            (ulonglong)(ushort)(&DAT_40005c90)[(uint)param_1 * 8];
+    uVar1 = ((ulonglong)obd_iumpr_monitor[param_1].numerator * 0x2005) /
+            (ulonglong)obd_iumpr_monitor[param_1].denominator;
     if (uVar1 < 0x10000) {
-      (&DAT_40005c98)[(uint)param_1 * 8] = (short)uVar1;
+      obd_iumpr_monitor[param_1].ratio = (uint16_t)uVar1;
     }
     else {
-      (&DAT_40005c98)[(uint)param_1 * 8] = 0xffff;
+      obd_iumpr_monitor[param_1].ratio = 0xffff;
     }
   }
   obd_iumpr_aggregate_group_min(param_1);
@@ -40731,28 +40736,28 @@ void obd_iumpr_aggregate_group_min(ulonglong param_1)
 {
   byte bVar1;
   ushort uVar2;
-  undefined2 uVar3;
+  uint16_t uVar3;
   ushort uVar4;
-  undefined2 uVar5;
+  uint16_t uVar5;
   byte bVar6;
   
-  uVar2 = *(ushort *)((int)&DAT_40005c98 + (int)((param_1 & 0xff) << 4));
-  uVar3 = *(undefined2 *)((int)&DAT_40005c94 + (int)((param_1 & 0xff) << 4));
-  uVar4 = *(ushort *)((int)&DAT_40005c90 + (int)((param_1 & 0xff) << 4));
-  uVar5 = *(undefined2 *)((int)&DAT_40005c9c + (int)((param_1 & 0xff) << 4));
-  bVar1 = (&DAT_40005c9e)[(int)((param_1 & 0xff) << 4)];
+  uVar2 = *(ushort *)((int)&obd_iumpr_monitor[0].ratio + (int)((param_1 & 0xff) << 4));
+  uVar3 = *(uint16_t *)((int)&obd_iumpr_monitor[0].numerator + (int)((param_1 & 0xff) << 4));
+  uVar4 = *(ushort *)((int)&obd_iumpr_monitor[0].denominator + (int)((param_1 & 0xff) << 4));
+  uVar5 = *(uint16_t *)((int)&obd_iumpr_monitor[0].monitor_id + (int)((param_1 & 0xff) << 4));
+  bVar1 = (&obd_iumpr_monitor[0].group)[(int)((param_1 & 0xff) << 4)];
   for (bVar6 = 0; bVar6 < 0x13; bVar6 = bVar6 + 1) {
-    if ((bVar1 == (&DAT_40005c9e)[(uint)bVar6 * 0x10]) &&
-       (((ushort)(&DAT_40005c98)[(uint)bVar6 * 8] < uVar2 ||
-        ((uVar2 == (&DAT_40005c98)[(uint)bVar6 * 8] &&
-         (uVar4 < (ushort)(&DAT_40005c90)[(uint)bVar6 * 8])))))) {
-      uVar2 = (&DAT_40005c98)[(uint)bVar6 * 8];
-      uVar5 = (&DAT_40005c9c)[(uint)bVar6 * 8];
-      uVar4 = (&DAT_40005c90)[(uint)bVar6 * 8];
-      uVar3 = (&DAT_40005c94)[(uint)bVar6 * 8];
+    if ((bVar1 == obd_iumpr_monitor[bVar6].group) &&
+       ((obd_iumpr_monitor[bVar6].ratio < uVar2 ||
+        ((uVar2 == obd_iumpr_monitor[bVar6].ratio && (uVar4 < obd_iumpr_monitor[bVar6].denominator))
+        )))) {
+      uVar2 = obd_iumpr_monitor[bVar6].ratio;
+      uVar5 = obd_iumpr_monitor[bVar6].monitor_id;
+      uVar4 = obd_iumpr_monitor[bVar6].denominator;
+      uVar3 = obd_iumpr_monitor[bVar6].numerator;
     }
   }
-  *(undefined2 *)(&DAT_40005c50 + (uint)bVar1 * 8) = uVar5;
+  *(uint16_t *)(&DAT_40005c50 + (uint)bVar1 * 8) = uVar5;
   (&DAT_40005c54)[(uint)bVar1 * 4] = uVar3;
   (&DAT_40005c52)[(uint)bVar1 * 4] = uVar4;
   *(ushort *)(&DAT_40005c56 + (uint)bVar1 * 8) = uVar2;
@@ -43851,7 +43856,8 @@ void init_tps_biquad_filters(void)
                       0x4335);
   biquad_coef_init___(&tps_track_b_smoothing_state,0x15cd,0x4ae5,0x4ae5,0x4013,0x38d4,0x4335,0x728f,
                       0x4335);
-  biquad_coef_init___(&PTR_40005e30,0x15cd,0x4ae5,0x4ae5,0x4013,0x38d4,0x4335,0x728f,0x4335);
+  biquad_coef_init___(&tps_filter_c_smoothing_state,0x15cd,0x4ae5,0x4ae5,0x4013,0x38d4,0x4335,0x728f
+                      ,0x4335);
   return;
 }
 
@@ -44337,7 +44343,7 @@ void throttle_command_actuator(short throttle_taget_pos,short param_2,uint16_t p
     uVar5 = 0x3ff;
   }
   DAT_40002210 = param_3;
-  sVar7 = adc_smooth_lowpass((struct_adc_smoothing_state *)&PTR_40005e30,DAT_40002216 - param_3);
+  sVar7 = adc_smooth_lowpass(&tps_filter_c_smoothing_state,DAT_40002216 - param_3);
   if (throttle_control_mode == THROTTLE_NORMAL0) {
     lVar13 = 0;
   }
@@ -45830,7 +45836,7 @@ void flexcan_c_tx_351(byte *param_1)
 void flexcan_c_tx_351_redirect2(void)
 
 {
-  ccp_send_crm(&ccp_crm_frame);
+  ccp_send_crm(ccp_crm_frame);
   return;
 }
 
@@ -45839,8 +45845,8 @@ void flexcan_c_tx_351_redirect2(void)
 void telemetry_queue_reset(void)
 
 {
-  queue_len = 0;
-  queue_head = 0;
+  queue_len = '\0';
+  queue_head = '\0';
   return;
 }
 
@@ -45850,25 +45856,25 @@ bool flexcan_build_telemetry_message(byte *data)
 
 {
   byte bVar1;
-  int i;
+  int iVar2;
   bool rv;
   
   rv = queue_len < 0x78;
   if (rv) {
-    i = (((uint)queue_head + (uint)queue_len) % 0x78) * 8;
+    iVar2 = (((uint)queue_head + (uint)queue_len) % 0x78) * 8;
     bVar1 = data[1];
-    (&queue_buffer)[i] = *data;
-    (&DAT_40006537)[i] = bVar1;
+    queue_buffer[iVar2] = *data;
+    queue_buffer[iVar2 + 1] = bVar1;
     bVar1 = data[3];
-    (&DAT_40006538)[i] = data[2];
-    (&DAT_40006539)[i] = bVar1;
+    queue_buffer[iVar2 + 2] = data[2];
+    queue_buffer[iVar2 + 3] = bVar1;
     bVar1 = data[5];
-    (&DAT_4000653a)[i] = data[4];
-    (&DAT_4000653b)[i] = bVar1;
+    queue_buffer[iVar2 + 4] = data[4];
+    queue_buffer[iVar2 + 5] = bVar1;
     bVar1 = data[7];
-    (&DAT_4000653c)[i] = data[6];
-    (&DAT_4000653d)[i] = bVar1;
-    queue_len = queue_len + 1;
+    queue_buffer[iVar2 + 6] = data[6];
+    queue_buffer[iVar2 + 7] = bVar1;
+    queue_len = queue_len + '\x01';
   }
   return rv;
 }
@@ -45884,26 +45890,8 @@ undefined8 ccp_mta_download(uint param_1,char param_2,undefined1 *param_3)
     bVar1 = param_2 == '\0';
     param_2 = param_2 + -1;
     if (bVar1) break;
-    *(undefined1 *)(&DAT_4000652c)[param_1 & 0xff] = *param_3;
-    (&DAT_4000652c)[param_1 & 0xff] = (&DAT_4000652c)[param_1 & 0xff] + 1;
-    param_3 = param_3 + 1;
-  }
-  return 1;
-}
-
-
-
-undefined8 ccp_mta_download(uint param_1,char param_2,undefined1 *param_3)
-
-{
-  bool bVar1;
-  
-  while( true ) {
-    bVar1 = param_2 == '\0';
-    param_2 = param_2 + -1;
-    if (bVar1) break;
-    *(undefined1 *)(&DAT_4000652c)[param_1 & 0xff] = *param_3;
-    (&DAT_4000652c)[param_1 & 0xff] = (&DAT_4000652c)[param_1 & 0xff] + 1;
+    *(undefined1 *)ccp_mta[param_1 & 0xff] = *param_3;
+    ccp_mta[param_1 & 0xff] = ccp_mta[param_1 & 0xff] + 1;
     param_3 = param_3 + 1;
   }
   return 1;
@@ -45920,27 +45908,9 @@ void ccp_mta_upload(uint param_1,char param_2,undefined1 *param_3)
     bVar1 = param_2 == '\0';
     param_2 = param_2 + -1;
     if (bVar1) break;
-    *param_3 = *(undefined1 *)(&DAT_4000652c)[param_1 & 0xff];
+    *param_3 = *(undefined1 *)ccp_mta[param_1 & 0xff];
     param_3 = param_3 + 1;
-    (&DAT_4000652c)[param_1 & 0xff] = (&DAT_4000652c)[param_1 & 0xff] + 1;
-  }
-  return;
-}
-
-
-
-void ccp_mta_upload(uint param_1,char param_2,undefined1 *param_3)
-
-{
-  bool bVar1;
-  
-  while( true ) {
-    bVar1 = param_2 == '\0';
-    param_2 = param_2 + -1;
-    if (bVar1) break;
-    *param_3 = *(undefined1 *)(&DAT_4000652c)[param_1 & 0xff];
-    param_3 = param_3 + 1;
-    (&DAT_4000652c)[param_1 & 0xff] = (&DAT_4000652c)[param_1 & 0xff] + 1;
+    ccp_mta[param_1 & 0xff] = ccp_mta[param_1 & 0xff] + 1;
   }
   return;
 }
@@ -46138,7 +46108,7 @@ void ccp_daq_event_tick(char param_1)
       }
       cVar4 = cVar4 + 12;
     }
-    if (((flexcan_tx_queue_state_flags & 8) == 0) && (queue_len != 0)) {
+    if (((flexcan_tx_queue_state_flags & 8) == 0) && (queue_len != '\0')) {
       flexcan_tx_queue_state_flags = flexcan_tx_queue_state_flags | 8;
       ccp_dto_tx_next();
     }
@@ -46164,8 +46134,8 @@ undefined8 ccp_tx_continue(void)
       DAT_4000838e = DAT_4000838e - 0x100;
     }
     do {
-      DAT_40006524._0_2_ = DAT_40006524._0_2_ + (ushort)*DAT_40006530;
-      DAT_40006530 = DAT_40006530 + 1;
+      ccp_crm_frame._4_2_ = ccp_crm_frame._4_2_ + (ushort)*(byte *)ccp_mta[1];
+      ccp_mta[1] = ccp_mta[1] + 1;
       uVar1 = uVar1 - 1;
     } while ((uVar1 & 0xff) != 0);
     if (DAT_4000838e != 0) {
@@ -46201,30 +46171,33 @@ void ccp_cro_dispatch(byte *data)
       }
       flexcan_tx_queue_state_flags = flexcan_tx_queue_state_flags & 0xef | 0x20;
     }
-    ccp_crm_frame = 0xff;
-    DAT_40006521 = 0;
-    DAT_40006522 = data[1];
-    DAT_40006523 = 0xfe;
-    DAT_40006524 = 0;
+    ccp_crm_frame[0] = 0xff;
+    ccp_crm_frame[1] = '\0';
+    ccp_crm_frame[2] = data[1];
+    ccp_crm_frame[3] = 0xfe;
+    ccp_crm_frame[4] = '\0';
+    ccp_crm_frame[5] = '\0';
+    ccp_crm_frame[6] = '\0';
+    ccp_crm_frame[7] = '\0';
   }
   else {
     if ((flexcan_tx_queue_state_flags & 0x20) == 0) {
       return;
     }
-    ccp_crm_frame = 0xff;
-    DAT_40006521 = 0;
-    DAT_40006522 = data[1];
+    ccp_crm_frame[0] = 0xff;
+    ccp_crm_frame[1] = '\0';
+    ccp_crm_frame[2] = data[1];
     switch(*data) {
     default:
-      DAT_40006521 = 0x30;
+      ccp_crm_frame[1] = '0';
       break;
     case 2:
       if (data[2] == 0) {
         _addr1 = extract_address(data[3],*(undefined4 *)(data + 4));
-        (&DAT_4000652c)[data[2]] = (undefined1 *)_addr1;
+        ccp_mta[data[2]] = _addr1;
       }
       else {
-        DAT_40006521 = 50;
+        ccp_crm_frame[1] = 50;
       }
       break;
     case 3:
@@ -46233,15 +46206,15 @@ void ccp_cro_dispatch(byte *data)
         return;
       }
       if ((cVar2 == '\0') || (cVar2 == '\x03')) {
-        DAT_40006521 = 0x33;
+        ccp_crm_frame[1] = '3';
       }
       break;
     case 4:
-      ccp_mta_upload(0,data[2],&DAT_40006523);
+      ccp_mta_upload(0,data[2],ccp_crm_frame + 3);
       break;
     case 6:
       if ((flexcan_tx_queue_state_flags & 2) == 0) {
-        DAT_40006521 = 0x22;
+        ccp_crm_frame[1] = '\"';
       }
       else if (data[2] == 0) {
         ccp_daq_list_stop(data[3]);
@@ -46254,7 +46227,7 @@ void ccp_cro_dispatch(byte *data)
         ccp_daq_list_configure(data[3],data[4],data[5],*(undefined2 *)(data + 6));
       }
       else {
-        DAT_40006521 = 0x31;
+        ccp_crm_frame[1] = '1';
       }
       break;
     case 7:
@@ -46268,7 +46241,7 @@ void ccp_cro_dispatch(byte *data)
       break;
     case 8:
       if ((flexcan_tx_queue_state_flags & 2) == 0) {
-        DAT_40006521 = 0x22;
+        ccp_crm_frame[1] = '\"';
       }
       else if (data[2] == 0) {
         ccp_daq_stop_all();
@@ -46277,32 +46250,35 @@ void ccp_cro_dispatch(byte *data)
         ccp_daq_start_all();
       }
       else {
-        DAT_40006521 = 0x31;
+        ccp_crm_frame[1] = '1';
       }
       break;
     case 9:
-      DAT_40006523 = 0;
-      DAT_40006524 = DAT_400016d8;
+      ccp_crm_frame[3] = '\0';
+      ccp_crm_frame._4_4_ = DAT_400016d8;
       break;
     case 0xe:
-      ccp_crm_frame = 0xff;
-      DAT_40006521 = 0;
-      DAT_40006523 = 2;
-      DAT_40006524 = 0;
-      DAT_40006530 = DAT_4000652c;
+      ccp_crm_frame[0] = 0xff;
+      ccp_crm_frame[1] = '\0';
+      ccp_crm_frame[3] = '\x02';
+      ccp_crm_frame[4] = '\0';
+      ccp_crm_frame[5] = '\0';
+      ccp_crm_frame[6] = '\0';
+      ccp_crm_frame[7] = '\0';
+      ccp_mta[1] = ccp_mta[0];
       DAT_4000838e = *(undefined2 *)(data + 4);
       return;
     case 0xf:
-      DAT_40006530 = (undefined1 *)extract_address(data[3],*(undefined4 *)(data + 4));
-      ccp_mta_upload(1,data[2],&DAT_40006523);
+      ccp_mta[1] = extract_address(data[3],*(undefined4 *)(data + 4));
+      ccp_mta_upload(1,data[2],ccp_crm_frame + 3);
       break;
     case 0x11:
-      diag_set_base_ptr(DAT_4000652c);
+      diag_set_base_ptr(ccp_mta[0]);
       break;
     case 0x14:
       ccp_daq_list_stop(data[2]);
-      DAT_40006523 = ccp_daq_list_init(data[2]);
-      DAT_40006524 = CONCAT13(data[2] * '\f',DAT_40006524._1_3_);
+      ccp_crm_frame[3] = ccp_daq_list_init(data[2]);
+      ccp_crm_frame[4] = data[2] * '\f';
       break;
     case 0x15:
       if (((data[2] < 10) && (data[3] < 0xc)) && (data[4] < 8)) {
@@ -46311,7 +46287,7 @@ void ccp_cro_dispatch(byte *data)
                        (uint)data[2] * 0x2a8 + (uint)data[3] * 0x38 + (uint)data[4] * 8);
       }
       else {
-        DAT_40006521 = 0x31;
+        ccp_crm_frame[1] = '1';
         DAT_400068f8 = (undefined4 *)0x0;
       }
       break;
@@ -46323,19 +46299,22 @@ void ccp_cro_dispatch(byte *data)
         *(byte *)(DAT_400068f8 + 1) = data[2];
       }
       else {
-        DAT_40006521 = 0x31;
+        ccp_crm_frame[1] = '1';
       }
       break;
     case 0x17:
-      for (DAT_40006523 = 0; (&DAT_40001490)[DAT_40006523] != '\0'; DAT_40006523 = DAT_40006523 + 1)
-      {
+      for (ccp_crm_frame[3] = 0; (&DAT_40001490)[ccp_crm_frame[3]] != '\0';
+          ccp_crm_frame[3] = ccp_crm_frame[3] + 1) {
       }
-      DAT_40006524 = 0x3008e;
-      DAT_4000652c = &DAT_40001490;
+      ccp_crm_frame[4] = '\0';
+      ccp_crm_frame[5] = '\x03';
+      ccp_crm_frame[6] = '\0';
+      ccp_crm_frame[7] = 0x8e;
+      ccp_mta[0] = (uint32_t)&DAT_40001490;
       break;
     case 0x1b:
-      DAT_40006523 = 2;
-      DAT_40006524 = CONCAT13(1,DAT_40006524._1_3_);
+      ccp_crm_frame[3] = '\x02';
+      ccp_crm_frame[4] = '\x01';
       break;
     case 0x23:
       cVar2 = ccp_mta_download(0,6,(longlong)(int)data + 2);
@@ -46343,7 +46322,7 @@ void ccp_cro_dispatch(byte *data)
         return;
       }
       if ((cVar2 == '\0') || (cVar2 == '\x03')) {
-        DAT_40006521 = 0x33;
+        ccp_crm_frame[1] = '3';
       }
     }
   }
@@ -46356,10 +46335,10 @@ void ccp_cro_dispatch(byte *data)
 void ccp_state_clear(void)
 
 {
-  uint16_t *p;
+  uint8_t *p;
   
-  for (p = (uint16_t *)&ccp_crm_frame; p < tpms_module_dtcs; p = (uint16_t *)((int)p + 1)) {
-    *(undefined1 *)p = 0;
+  for (p = ccp_crm_frame; p < tpms_module_dtcs; p = (uint8_t *)((int)p + 1)) {
+    *p = 0;
   }
   return;
 }
@@ -46370,12 +46349,12 @@ void ccp_dto_tx_next(void)
 
 {
   if (((flexcan_tx_queue_state_flags & 0x80) != 0) && (queue_len != 0)) {
-    flexcan_tx_from_queue_helper(&queue_buffer + (uint)queue_head * 8);
+    flexcan_tx_from_queue_helper(queue_buffer + (uint)queue_head * 8);
     queue_head = queue_head + 1;
     if (0x77 < queue_head) {
-      queue_head = 0;
+      queue_head = '\0';
     }
-    queue_len = queue_len + -1;
+    queue_len = queue_len + 0xff;
     if (queue_len == 0) {
       flexcan_tx_queue_state_flags = flexcan_tx_queue_state_flags & 0xf7;
     }
@@ -48122,29 +48101,29 @@ void flexcan_a_rx_80(void)
       if ((uVar3 >> 0x12 & 0x7ff) == 0x80) {
         hc_prog_mode_mem._0_1_ = 1;
         DAT_400022c4 = 0xfffc0109;
-        DAT_40001c90._1_1_ = fca_buffer[8].data[1];
+        uint8_t_40001c91 = fca_buffer[8].data[1];
         uVar4 = fca_buffer[8].code_and_timestamp;
         fca_buffer[8].code_and_timestamp = uVar4 & 0xf0ffffff | 0x4000000;
         uVar3 = flexcan_a_timer;
         can_rx_msg_timestamp = (undefined2)uVar3;
         bVar2 = true;
-        if ((byte)DAT_40001c90 == 6) {
+        if (uint8_t_40001c91 == 6) {
           DAT_400022aa = DAT_40001410;
         }
-        else if ((byte)((byte)DAT_40001c90 - 2) < 3) {
+        else if ((byte)(uint8_t_40001c91 - 2) < 3) {
           DAT_400022aa = DAT_40001411;
         }
         else {
-          if ((byte)DAT_40001c90 == 1) {
+          if (uint8_t_40001c91 == 1) {
             DAT_400022aa = DAT_40001412;
           }
           bVar2 = false;
-          if ((byte)DAT_40001c90 == 1) {
+          if (uint8_t_40001c91 == 1) {
             bVar2 = true;
           }
         }
         if (bVar2) {
-          DAT_40001c90._0_1_ = 1;
+          snapshot_stream_frame_index = '\x01';
           DAT_40001c94 = &DAT_40004a28;
           DAT_400022c0 = fca_buffer[0x13].data;
           uVar4 = fca_buffer[0x13].code_and_timestamp;
@@ -49137,11 +49116,12 @@ void flexcan_a_tx_mb19_snapshot_stream(void)
     uVar2 = flexcan_a_interrupt_reg_flag_low;
     flexcan_a_interrupt_reg_flag_low = uVar2 & 0xfff7ffff | 0x80000;
   }
-  if (DAT_40001c90._0_1_ < DAT_400022aa) {
+  if (snapshot_stream_frame_index < DAT_400022aa) {
     DAT_400022c0 = fca_buffer[0x13].data;
     arb_id = fca_buffer[0x13].arb_id;
     fca_buffer[0x13].arb_id =
-         (snapshot_stream_can_ids[DAT_40001c90._0_1_] & 0x7ff) << 0x12 | arb_id & 0xe003ffff;
+         (snapshot_stream_can_ids[snapshot_stream_frame_index] & 0x7ff) << 0x12 |
+         arb_id & 0xe003ffff;
     for (i = 0; i < 8; i = i + 1) {
       bVar1 = *DAT_40001c94;
       DAT_40001c94 = DAT_40001c94 + 1;
@@ -49152,7 +49132,7 @@ void flexcan_a_tx_mb19_snapshot_stream(void)
     fca_buffer[0x13].code_and_timestamp = uVar3 & 0xfff0ffff | 0x80000;
     uVar3 = fca_buffer[0x13].code_and_timestamp;
     fca_buffer[0x13].code_and_timestamp = uVar3 & 0xf0ffffff | 0xc000000;
-    DAT_40001c90._0_1_ = DAT_40001c90._0_1_ + 1;
+    snapshot_stream_frame_index = snapshot_stream_frame_index + '\x01';
   }
   return;
 }
@@ -50314,7 +50294,7 @@ void obd_ii_mode01_processing(void)
   byte resp_len;
   
   resp_len = 1;
-  obd_resp[0] = 0x41;
+  obd_resp[0] = 'A';
   for (i = 2; (i & 0xff) < obd_req[0] + 1; i = i + 1) {
     switch(obd_req[i & 0xff]) {
     case 0:
@@ -50341,16 +50321,16 @@ void obd_ii_mode01_processing(void)
                     // DTC causing free frame
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)(LEA_obd_ii_DTC_causing_FF >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(LEA_obd_ii_DTC_causing_FF >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)LEA_obd_ii_DTC_causing_FF;
+      obd_resp[bVar1] = (uint8_t)LEA_obd_ii_DTC_causing_FF;
       break;
     case 3:
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)cl_status_bank1;
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)cl_status_bank1;
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = 0;
+      obd_resp[bVar1] = '\0';
       break;
     case 4:
                     // calculated engine load (%)
@@ -50358,7 +50338,7 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_engine_speed == 0) {
         resp_len = resp_len + 2;
-        obd_resp[bVar1] = 0;
+        obd_resp[bVar1] = '\0';
       }
       else {
         resp_len = resp_len + 2;
@@ -50404,9 +50384,9 @@ void obd_ii_mode01_processing(void)
                     // engine speed (rpm)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)(obd_ii_engine_speed >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(obd_ii_engine_speed >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)obd_ii_engine_speed;
+      obd_resp[bVar1] = (uint8_t)obd_ii_engine_speed;
       break;
     case 0xd:
                     // vehicle speed (kmh)
@@ -50429,22 +50409,22 @@ void obd_ii_mode01_processing(void)
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((uint)obd_ii_iat * 0xa0 >> 8);
+      obd_resp[bVar1] = (uint8_t)((uint)obd_ii_iat * 0xa0 >> 8);
       break;
     case 0x10:
                     // MAF rate (g/s)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)(maf_flow_1 >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(maf_flow_1 >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)maf_flow_1;
+      obd_resp[bVar1] = (uint8_t)maf_flow_1;
       break;
     case 0x11:
                     // TPS (%)
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)(uint)sensor_tps_track_a_voltage >> 2);
+      obd_resp[bVar1] = (uint8_t)((int)(uint)sensor_tps_track_a_voltage >> 2);
       break;
     case 0x13:
       bVar1 = resp_len + 1;
@@ -50457,8 +50437,8 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_o2_sensor1_voltage < 0x105) {
         obd_o2_value_buf =
-             (byte)((int)((uint)obd_ii_o2_sensor1_voltage * 0x100 - (uint)obd_ii_o2_sensor1_voltage)
-                   / 0x105);
+             (uint8_t)((int)((uint)obd_ii_o2_sensor1_voltage * 0x100 -
+                            (uint)obd_ii_o2_sensor1_voltage) / 0x105);
       }
       else {
         obd_o2_value_buf = 0xff;
@@ -50472,8 +50452,8 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_o2_sensor2_voltage < 0x105) {
         obd_o2_value_buf =
-             (byte)((int)((uint)obd_ii_o2_sensor2_voltage * 0x100 - (uint)obd_ii_o2_sensor2_voltage)
-                   / 0x105);
+             (uint8_t)((int)((uint)obd_ii_o2_sensor2_voltage * 0x100 -
+                            (uint)obd_ii_o2_sensor2_voltage) / 0x105);
       }
       else {
         obd_o2_value_buf = 0xff;
@@ -50487,8 +50467,8 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_o2_sensor5_voltage < 261) {
         obd_o2_value_buf =
-             (byte)((int)((uint)obd_ii_o2_sensor5_voltage * 0x100 - (uint)obd_ii_o2_sensor5_voltage)
-                   / 0x105);
+             (uint8_t)((int)((uint)obd_ii_o2_sensor5_voltage * 0x100 -
+                            (uint)obd_ii_o2_sensor5_voltage) / 0x105);
       }
       else {
         obd_o2_value_buf = 0xff;
@@ -50502,8 +50482,8 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_o2_sensor6_voltage < 0x105) {
         obd_o2_value_buf =
-             (byte)((int)((uint)obd_ii_o2_sensor6_voltage * 0x100 - (uint)obd_ii_o2_sensor6_voltage)
-                   / 0x105);
+             (uint8_t)((int)((uint)obd_ii_o2_sensor6_voltage * 0x100 -
+                            (uint)obd_ii_o2_sensor6_voltage) / 0x105);
       }
       else {
         obd_o2_value_buf = 0xff;
@@ -50524,9 +50504,9 @@ void obd_ii_mode01_processing(void)
                     // runtime since start (s)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)((ulonglong)runtime_since_start / 200 >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)((ulonglong)runtime_since_start / 200 >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)((ulonglong)runtime_since_start / 200);
+      obd_resp[bVar1] = (uint8_t)((ulonglong)runtime_since_start / 200);
       break;
     case 0x20:
                     // PIDS supported
@@ -50542,15 +50522,16 @@ void obd_ii_mode01_processing(void)
                     // distance traveled with MIL on (km)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)((ulonglong)LEA_obd_ii_distance_with_mil / 10000 >> 8);
+      obd_resp[(byte)(resp_len + 1)] =
+           (uint8_t)((ulonglong)LEA_obd_ii_distance_with_mil / 10000 >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)((ulonglong)LEA_obd_ii_distance_with_mil / 10000);
+      obd_resp[bVar1] = (uint8_t)((ulonglong)LEA_obd_ii_distance_with_mil / 10000);
       break;
     case 0x2e:
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)obd_ii_commanded_evap_purge;
+      obd_resp[bVar1] = (uint8_t)obd_ii_commanded_evap_purge;
       break;
     case 0x2f:
                     // Fuel Level (%)
@@ -50570,9 +50551,9 @@ void obd_ii_mode01_processing(void)
                     // distance traveled since codes cleared (km)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)(LEA_obd_ii_distance_since_codes_cleared >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(LEA_obd_ii_distance_since_codes_cleared >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)LEA_obd_ii_distance_since_codes_cleared;
+      obd_resp[bVar1] = (uint8_t)LEA_obd_ii_distance_since_codes_cleared;
       break;
     case 0x32:
                     // Evap System Vapor Pressure (Pa)
@@ -50583,18 +50564,18 @@ void obd_ii_mode01_processing(void)
           bVar2 = resp_len + 2;
           obd_resp[bVar1] = 224;
           resp_len = resp_len + 3;
-          obd_resp[bVar2] = 1;
+          obd_resp[bVar2] = '\x01';
         }
         else {
           bVar2 = resp_len + 2;
-          obd_resp[bVar1] = (byte)((uint)(obd_ii_evap_vapor_pressure * 40) >> 8);
+          obd_resp[bVar1] = (uint8_t)((uint)(obd_ii_evap_vapor_pressure * 40) >> 8);
           resp_len = resp_len + 3;
           obd_resp[bVar2] = (char)obd_ii_evap_vapor_pressure * 40;
         }
       }
       else {
         bVar2 = resp_len + 2;
-        obd_resp[bVar1] = 0x1f;
+        obd_resp[bVar1] = '\x1f';
         resp_len = resp_len + 3;
         obd_resp[bVar2] = 0xff;
       }
@@ -50604,7 +50585,7 @@ void obd_ii_mode01_processing(void)
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)(short)obd_ii_atmospheric_baro / 10);
+      obd_resp[bVar1] = (uint8_t)((int)(short)obd_ii_atmospheric_baro / 10);
       break;
     case 0x40:
       obd_resp[resp_len] = obd_req[i & 0xff];
@@ -50617,18 +50598,19 @@ void obd_ii_mode01_processing(void)
       break;
     case 0x41:
       obd_resp[resp_len] = obd_req[i & 0xff];
-      obd_resp[(byte)(resp_len + 1)] = 0;
+      obd_resp[(byte)(resp_len + 1)] = '\0';
       obd_resp[(byte)(resp_len + 2)] = obd_ii_common_test_complete;
       bVar1 = resp_len + 4;
-      obd_resp[(byte)(resp_len + 3)] = (byte)((ushort)obd_ii_monitor_status_this_drive_cycle >> 8);
+      obd_resp[(byte)(resp_len + 3)] =
+           (uint8_t)((ushort)obd_ii_monitor_status_this_drive_cycle >> 8);
       resp_len = resp_len + 5;
-      obd_resp[bVar1] = (byte)obd_ii_monitor_status_this_drive_cycle;
+      obd_resp[bVar1] = (uint8_t)obd_ii_monitor_status_this_drive_cycle;
       break;
     case 0x42:
                     // control module voltage (V)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (byte)((uint)sensor_adc_ecu_voltage * 0x12 >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)((uint)sensor_adc_ecu_voltage * 0x12 >> 8);
       resp_len = resp_len + 3;
       obd_resp[bVar1] = (char)sensor_adc_ecu_voltage * 18;
       break;
@@ -50637,15 +50619,15 @@ void obd_ii_mode01_processing(void)
       obd_resp[resp_len] = obd_req[i & 0xff];
       if (obd_ii_engine_speed == 0) {
         bVar1 = resp_len + 2;
-        obd_resp[(byte)(resp_len + 1)] = 0;
+        obd_resp[(byte)(resp_len + 1)] = '\0';
         resp_len = resp_len + 3;
-        obd_resp[bVar1] = 0;
+        obd_resp[bVar1] = '\0';
       }
       else {
         bVar1 = resp_len + 2;
-        obd_resp[(byte)(resp_len + 1)] = (byte)(obd_ii_load_abs >> 8);
+        obd_resp[(byte)(resp_len + 1)] = (uint8_t)(obd_ii_load_abs >> 8);
         resp_len = resp_len + 3;
-        obd_resp[bVar1] = (byte)obd_ii_load_abs;
+        obd_resp[bVar1] = (uint8_t)obd_ii_load_abs;
       }
       break;
     case 0x44:
@@ -50655,42 +50637,43 @@ void obd_ii_mode01_processing(void)
       uVar3 = (uVar4 & 0xffffffff) * 0x6719f361 >> 0x20;
       bVar1 = resp_len + 2;
       obd_resp[(byte)(resp_len + 1)] =
-           (byte)((((uVar4 - uVar3 & 0xffffffff) >> 1) + uVar3 >> 10) >> 8);
+           (uint8_t)((((uVar4 - uVar3 & 0xffffffff) >> 1) + uVar3 >> 10) >> 8);
       uVar4 = (longlong)(int)((uint)afr_target - (uint)afr_enrichment_from_ign_retard) * 0x8013;
       uVar3 = (uVar4 & 0xffffffff) * 0x6719f361 >> 0x20;
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (byte)(((uVar4 - uVar3 & 0xffffffff) >> 1) + uVar3 >> 10);
+      obd_resp[bVar1] = (uint8_t)(((uVar4 - uVar3 & 0xffffffff) >> 1) + uVar3 >> 10);
       break;
     case 0x45:
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)((uint)sensor_tps_track_a_voltage - (uint)DAT_400021d6) >> 2);
+      obd_resp[bVar1] = (uint8_t)((int)((uint)sensor_tps_track_a_voltage - (uint)DAT_400021d6) >> 2)
+      ;
       break;
     case 0x47:
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)(uint)sensor_tps_track_b_voltage >> 2);
+      obd_resp[bVar1] = (uint8_t)((int)(uint)sensor_tps_track_b_voltage >> 2);
       break;
     case 0x49:
                     // Accelerator pedal position D (%)
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)(uint)accelerator_pedal_pos_d >> 2);
+      obd_resp[bVar1] = (uint8_t)((int)(uint)accelerator_pedal_pos_d >> 2);
       break;
     case 0x4a:
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((int)(uint)accelerator_pedal_pos_e >> 2);
+      obd_resp[bVar1] = (uint8_t)((int)(uint)accelerator_pedal_pos_e >> 2);
       break;
     case 0x4c:
       bVar1 = resp_len + 1;
       obd_resp[resp_len] = obd_req[i & 0xff];
       resp_len = resp_len + 2;
-      obd_resp[bVar1] = (byte)((short)obd_ii_commanded_throttle_actuator >> 2);
+      obd_resp[bVar1] = (uint8_t)((short)obd_ii_commanded_throttle_actuator >> 2);
     }
   }
   if (resp_len < 2) {
@@ -50733,7 +50716,7 @@ void obd_ii_mode02_processing(void)
   byte bVar2;
   
   bVar2 = 1;
-  obd_resp[0] = 0x42;
+  obd_resp[0] = 'B';
   for (i = 2; i < obd_req[0] + 1; i = i + 2 & 0xff) {
     if ((((LEA_obd_ii_DTC_causing_FF != 0) || (obd_req[i] == 0)) || (obd_req[i] == 0x20)) ||
        ((obd_req[i] == 0x40 || (obd_req[i] == 0x2)))) {
@@ -50752,17 +50735,17 @@ void obd_ii_mode02_processing(void)
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_ii_DTC_causing_FF >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_ii_DTC_causing_FF >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_ii_DTC_causing_FF;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_ii_DTC_causing_FF;
         break;
       case 3:
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)LEA_obd_FF_fuel_system_status;
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)LEA_obd_FF_fuel_system_status;
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = 0;
+        obd_resp[bVar1] = '\0';
         break;
       case 4:
         obd_resp[bVar2] = obd_req[i];
@@ -50810,9 +50793,9 @@ void obd_ii_mode02_processing(void)
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_engine_speed >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_engine_speed >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_engine_speed;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_engine_speed;
         break;
       case 0xd:
         obd_resp[bVar2] = obd_req[i];
@@ -50839,9 +50822,9 @@ void obd_ii_mode02_processing(void)
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_maf_flow >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_maf_flow >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_maf_flow;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_maf_flow;
         break;
       case 0x11:
         obd_resp[bVar2] = obd_req[i];
@@ -50854,9 +50837,9 @@ void obd_ii_mode02_processing(void)
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_runtime_since_start >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_runtime_since_start >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_runtime_since_start;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_runtime_since_start;
         break;
       case 0x20:
         obd_resp[bVar2] = obd_req[i];
@@ -50903,25 +50886,25 @@ void obd_ii_mode02_processing(void)
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_ecu_voltage >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_ecu_voltage >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_ecu_voltage;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_ecu_voltage;
         break;
       case 0x43:
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_load_abs_percentage >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_load_abs_percentage >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_load_abs_percentage;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_load_abs_percentage;
         break;
       case 0x44:
         obd_resp[bVar2] = obd_req[i];
         obd_resp[(byte)(bVar2 + 1)] = obd_req[i + 1];
         bVar1 = bVar2 + 3;
-        obd_resp[(byte)(bVar2 + 2)] = (byte)(LEA_obd_FF_afr_commanded >> 8);
+        obd_resp[(byte)(bVar2 + 2)] = (uint8_t)(LEA_obd_FF_afr_commanded >> 8);
         bVar2 = bVar2 + 4;
-        obd_resp[bVar1] = (byte)LEA_obd_FF_afr_commanded;
+        obd_resp[bVar1] = (uint8_t)LEA_obd_FF_afr_commanded;
         break;
       case 0x45:
         obd_resp[bVar2] = obd_req[i];
@@ -50979,15 +50962,15 @@ void obd_ii_mode03_processing(void)
   byte i;
   uint uVar2;
   
-  obd_resp[0] = 0x43;
+  obd_resp[0] = 'C';
   obd_resp[1] = obd_DTC_count;
   uVar2 = 2;
   for (i = 0; i < obd_DTC_count; i = i + 1) {
                     // buffer overflow in obd_resp??
     uVar1 = uVar2 + 1;
-    obd_resp[uVar2 & 0xff] = (byte)((ushort)obd_DTC_current[i] >> 8);
+    obd_resp[uVar2 & 0xff] = (uint8_t)((ushort)obd_DTC_current[i] >> 8);
     uVar2 = uVar2 + 2;
-    obd_resp[uVar1 & 0xff] = (byte)obd_DTC_current[i];
+    obd_resp[uVar1 & 0xff] = (uint8_t)obd_DTC_current[i];
   }
   obd_resp_length = (ushort)uVar2 & 0xff;
   flexcan_a_obd_send_messages();
@@ -51023,7 +51006,7 @@ void obd_ii_DTC_add_to_active_set(short dtc)
 void obd_ii_mode3B_processing(void)
 
 {
-  obd_resp[0] = 0x7b;
+  obd_resp[0] = '{';
   if (obd_req[2] == 1) {
     set_vin_byte(obd_req[3],3);
     set_vin_byte(obd_req[4],4);
@@ -53402,7 +53385,7 @@ void obd_ii_mode14_processing(void)
       tpms_handshake_failed = false;
     }
     obd_ii_clear_DTC_and_stored();
-    obd_resp[0] = 0x54;
+    obd_resp[0] = 'T';
     obd_resp_length = 1;
     flexcan_a_obd_send_messages();
   }
@@ -54178,17 +54161,17 @@ void init_tps_shaping_filters(void)
   ushort uVar1;
   
   for (uVar1 = 0; uVar1 < 10; uVar1 = uVar1 + 1) {
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14) = 0;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 2) = 0;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 1) = 0;
+    (&struct_tps_shaping_flags_40008718)[uVar1].current_input = TS_IN_RANGE;
+    (&struct_tps_shaping_flags_40008718)[uVar1].debounce = 0;
+    (&struct_tps_shaping_flags_40008718)[uVar1].state = TS_NO_FAULT;
   }
   for (uVar1 = 0; uVar1 < 4; uVar1 = uVar1 + 1) {
-    *(undefined4 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 8) = 10000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0xc) = 10000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0xe) = 10000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0x10) = 0xffff;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 3) = 100;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 4) = 0x14;
+    (&struct_tps_shaping_flags_40008718)[uVar1].accum_timer = 10000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].curr_threshold = 10000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].threshold_0 = 10000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].threshold_2 = 0xffff;
+    (&struct_tps_shaping_flags_40008718)[uVar1].decrement_rate = 'd';
+    (&struct_tps_shaping_flags_40008718)[uVar1].increment_rate = '\x14';
   }
   DAT_40008770 = 10000;
   DAT_40008774 = 10000;
@@ -54201,12 +54184,12 @@ void init_tps_shaping_filters(void)
   accel_pedal_track_d_selected = true;
   accel_pedal_track_d_selected = 1;
   for (uVar1 = 5; uVar1 < 10; uVar1 = uVar1 + 1) {
-    *(undefined4 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 8) = 1000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0xc) = 1000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0xe) = 1000;
-    *(undefined2 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 0x10) = 0xffff;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 3) = 0x32;
-    *(undefined1 *)((int)&struct_tps_shaping_flags_40008718 + (uint)uVar1 * 0x14 + 4) = 10;
+    (&struct_tps_shaping_flags_40008718)[uVar1].accum_timer = 1000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].curr_threshold = 1000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].threshold_0 = 1000;
+    (&struct_tps_shaping_flags_40008718)[uVar1].threshold_2 = 0xffff;
+    (&struct_tps_shaping_flags_40008718)[uVar1].decrement_rate = '2';
+    (&struct_tps_shaping_flags_40008718)[uVar1].increment_rate = '\n';
   }
   return;
 }
@@ -54980,7 +54963,7 @@ void service_coding_333ms(void)
   if (ecu_unlocked) {
     if (coding_cmd == '\x01') {
       coding_cmd = '\0';
-      init_cod_base(&coding_cmd_inline_buf,true);
+      init_cod_base(coding_cmd_inline_buf,true);
     }
     else if (coding_cmd == '\x02') {
       coding_cmd = '\0';
@@ -55007,10 +54990,10 @@ void service_coding_333ms(void)
     else if (coding_cmd == '\x06') {
       coding_cmd = '\0';
       for (i = 3; i < 0xb; i = i + 1) {
-        set_vin_byte(*(byte *)(i + 0x400024bd),i);
+        set_vin_byte(coding_cmd_inline_buf[i + 5],i);
       }
       for (i = 0xb; i < 0x11; i = i + 1) {
-        set_vin_byte(*(byte *)(i + 0x400024bd),i);
+        set_vin_byte(coding_cmd_inline_buf[i + 5],i);
       }
     }
   }
@@ -55055,10 +55038,10 @@ void validate_ecu_configuration(void)
         (((COD_base.COD[0] >> 0xd & 7) != 1 || ((COD_base.COD[0] >> 0x16 & 7) == 3)))))) &&
       (((COD_base.COD[0] >> 0xd & 7) != 0 || ((COD_base.COD[1] >> 0x15 & 3) == 2)))) &&
      (((COD_base.COD[1] >> 10 & 1) != 0 && ((COD_base.COD[1] >> 9 & 1) != 0)))) {
-    PTR_DAT_40001508._0_1_ = 1;
+    ecu_configuration_valid = '\x01';
   }
   else {
-    PTR_DAT_40001508._0_1_ = 0;
+    ecu_configuration_valid = '\0';
     main_diagnostic_flags = main_diagnostic_flags | 8;
   }
   return;
@@ -56409,7 +56392,7 @@ void ips_shift_state_mgmt_1000hz(undefined4 *param_1)
             ips_shift_timeout_timer = 3000;
             *(u16_rspeed_rpm *)(param_1 + 0xd) = engine_speed_16bit;
             *(u16_rspeed_rpm *)((int)param_1 + 0x32) = engine_speed_16bit;
-            ips_speed_match_request_integrator_reset(&ips_shift_state);
+            ips_speed_match_request_integrator_reset(&ips_speed_match_pid);
           }
         }
         else {
@@ -56431,7 +56414,7 @@ void ips_shift_state_mgmt_1000hz(undefined4 *param_1)
                                  (4,ips_engine_speed_at_shift,CAL_ips_revmatch_p_gain,
                                   CAL_ips_revmatch_p_gain_X_rpm);
         *param_1 = &DAT_40002542;
-        ips_speed_match_request_integrator_reset(&ips_shift_state);
+        ips_speed_match_request_integrator_reset(&ips_speed_match_pid);
         ips_shift_torque_state = '\x02';
       }
     }
@@ -56445,11 +56428,11 @@ void ips_shift_state_mgmt_1000hz(undefined4 *param_1)
       if ((int)((uint)_engine_speed_unknown - (uint)engine_speed_16bit) <=
           (int)(uint)u16_rspeed_rpm_40002544) {
         if (*(uint16_t *)*param_1 == DAT_40002542) {
-          ips_speed_match_request_integrator_reset(&ips_shift_state);
+          ips_speed_match_request_integrator_reset(&ips_speed_match_pid);
         }
         *param_1 = &CAL_ips_speed_match_p_gain;
       }
-      ips_engine_speed_matching_pid_controller(&ips_shift_state);
+      ips_engine_speed_matching_pid_controller(&ips_speed_match_pid);
       unaff_r31 = *(undefined2 *)((int)param_1 + 0x42);
       if ((ips_tcu_shift_request_flags & 1) == 0) {
         ips_shift_torque_state = 3;
@@ -56551,10 +56534,10 @@ void ips_speed_match_request_integrator_reset(int param_1)
 void init_ips_speed_matching_controller(undefined4 *param_1)
 
 {
-  param_1[0x15] = &DAT_40001528;
-  param_1[0x16] = &DAT_40002538;
-  param_1[0x17] = &DAT_40001529;
-  param_1[0x18] = &DAT_4000152a;
+  param_1[0x15] = &ips_speed_match_p_shift;
+  param_1[0x16] = &ips_speed_match_d_shift;
+  param_1[0x17] = &ips_speed_match_i_shift;
+  param_1[0x18] = &ips_speed_match_mode;
   *param_1 = &CAL_ips_speed_match_p_gain;
   param_1[1] = &CAL_ips_speed_match_i_gain;
   param_1[0xb] = &CAL_ips_speed_match_i_error_window;
@@ -56579,8 +56562,8 @@ void init_ips_speed_matching_controller(undefined4 *param_1)
   *(undefined2 *)((int)param_1 + 0x42) = 0;
   *(undefined2 *)(param_1 + 0xd) = 0;
   *(undefined2 *)((int)param_1 + 0x32) = 0;
-  ips_speed_match_request_integrator_reset(&ips_shift_state);
-  ips_engine_speed_matching_pid_controller(&ips_shift_state);
+  ips_speed_match_request_integrator_reset(&ips_speed_match_pid);
+  ips_engine_speed_matching_pid_controller(&ips_speed_match_pid);
   ips_shift_torque_request_active = false;
   return;
 }
@@ -56741,14 +56724,14 @@ void obd_ii_mode0A_processing(void)
       pdtc_count = pdtc_count + 1;
     }
   }
-  obd_resp[0] = 0x4a;
+  obd_resp[0] = 'J';
   k = 2;
   obd_resp[1] = pdtc_count;
   for (i = 0; i < pdtc_count; i = i + 1) {
     v = k + 1;
-    obd_resp[k & 0xff] = (byte)(pdtc_buffer[i] >> 8);
+    obd_resp[k & 0xff] = (uint8_t)(pdtc_buffer[i] >> 8);
     k = k + 2;
-    obd_resp[v & 0xff] = (byte)pdtc_buffer[i];
+    obd_resp[v & 0xff] = (uint8_t)pdtc_buffer[i];
   }
   obd_resp_length = (ushort)k & 0xff;
   flexcan_a_obd_send_messages();
