@@ -1,143 +1,127 @@
 # Emira 8900689277A — Torque Management Analysis
 
-## Architecture
+Units: torque in Nm, 911 (0x38F) = "no request / no limit". Names below are the Ghidra labels in
+`emira_8900689277A.bdc` (scripts `ghidra_scripts/ApplyEmiraTorque.java`, `ApplyEmiraFriction.java`,
+`ApplyEmiraTorqueLimit.java`, `ApplyEmiraMisfire.java`).
 
-The torque management system has two main components:
-
-### 1. torque_to_load_target() — Torque → Load → TPS chain
-Converts driver torque request through a load-based model to a TPS target.  
-Called from the main throttle control path at 50 Hz rate.
-
-### 2. torque_limiter() — Torque limit arbitration  
-Computes per-gear and per-coolant-temp torque ceilings, then applies them
-through fast (spark-retard) and slow (throttle-reduce) paths. Separates  
-manual vs IPS transmission calibrations.
+> **Correction (2026-12-07):** an earlier version of this file described `torque_limiter()` and the
+> cal tables at 0x4F4C–0x568C as torque-limit arbitration. That was wrong: it is the **OBD misfire
+> monitor** (see the last section). The real torque limiting is the request arbitration inside
+> `torque_to_load_target_inner`.
 
 ---
 
-## Calibration Tables
+## 1. Torque model (`torque_to_load_target_inner`)
 
-### Torque-to-Load Conversion (torque_to_load_target)
+```
+torque_mbt        = tbl_torque_mbt(rpm, air_charge_mg)            0x47A0 (16x16 u16, axes 0x4760/0x4780)
+torque_actual     = torque_mbt * firing_cyls/6
+                    * tbl_spark_torque_eff(rpm, spark delta)/255  0x3626 (axes 0x3606/0x3616)
+                    * tbl_torque_lambda_eff(cmd lambda)           0x0BDE (Q15)
+torque_loss_total = -( tbl_torque_friction_pumping(rpm, load)     0x1F3E (20x20 u8, axes 0x1F16/0x1F2A)  base
+                     + tbl_torque_friction_ect(ECT, load)         0x35C6 (8x8, axes 0x35B6/0x35BE)       cold
+                     + tbl_torque_accessory(charge_load_cmd/40)   0x0AFE (axis 0x0AEE)                   accessory
+                       * tbl_torque_accessory_weight(rpm)/255 )   0x168A (axis 0x1682)
+torque_net        = torque_actual + torque_loss_total, clamped -112..911
+```
 
-| Offset  | Size     | Axes                          | Purpose                                        |
-|---------|----------|-------------------------------|------------------------------------------------|
-| 0x3036  | 16×16 u16| X: rpm [800..6800]           | Main torque→load 3D map                        |
-|         |          | Y: [0,0,40,80,120,160,200,250]|                                                |
-| 0x2ff6  | 16       | engine speed RPM              | X axis for torque→load                         |
-| 0x3016  | 16       | torque/load input             | Y axis for torque→load                         |
-| 0x07f4  | 8        | factor [0..255]               | X axis for fast-rate torque delta comp         |
-| 0x07fc  | 8  u8    | torque delta factor           | Fast torque rate compensation                  |
-| 0x276e  | 8        | factor [0..255]               | X axis for slow-rate torque delta comp         |
-| 0x2776  | 8  u8    | torque delta factor           | Slow torque rate compensation                  |
+- `firing_cyls` = 6 − `cyl_disabled_count` (cylinders cut by `cyl_disable_mask` or a misfire bank cut).
+- `tbl_torque_spark_min_frac` 0x34B6 (axes 0x3496/0x34A6) chooses spark-only vs cylinder-cut reduction.
+- `charge_load_cmd` comes from `charge_control` (0xA2EBA8, probably the alternator). It ramps
+  between 2000 and `tbl_charge_load_ceiling(rpm)`×40 (0x59AE, axis 0x59A6).
+- `torque_driver_demand` (0x40003668) = min(driver request, torque potential at the
+  throttle-predicted load).
 
-### Torque Limit by Coolant Temp (torque_limiter, 4×5 tables)
-
-| Offset  | Trans     | X Axis (coolant °C)    | Y Axis          | Purpose                      |
-|---------|-----------|------------------------|-----------------|------------------------------|
-| 0x4f4c  | Manual    | [48,50,112,128]        | coolant temp    | X axis                       |
-| 0x4f54  | Manual    | [0,2,200,400,600]      | engine speed?   | Y axis                       |
-| 0x4f5e  | Manual    | —                      | torque limit    | CAL_torque_limit_by_coolant_manual |
-| 0x4f86  | IPS       | [48,50,112,128]        | coolant temp    | X axis                       |
-| 0x4f8e  | IPS       | [0,2,200,400,600]      | engine speed?   | Y axis                       |
-| 0x4f98  | IPS       | —                      | torque limit    | CAL_torque_limit_by_coolant_ips    |
-
-Thresholds: 48°C cold limit engages; 50°C taper; 112°C hot limit begins; 128°C maximum cut.
-
-### Torque Max Limit by RPM (torque_limiter, 8×8 tables)
-
-| Offset  | Trans     | X Axis (RPM)                         | Y Axis (torque Nm)                | Purpose                          |
-|---------|-----------|--------------------------------------|-----------------------------------|----------------------------------|
-| 0x5138  | Manual    | [1000,1500,2000,3000,4000,5000,6000,7000] | [104,208,312,416,516,620,724,828] | X axis                     |
-| 0x5148  | Manual    | (same)                               | (same)                            | Y axis                     |
-| 0x5158  | Manual    | —                                    | torque limit (u16)                | CAL_torque_max_by_rpm_manual     |
-| 0x51d8  | IPS       | [1000,1500,2000,3000,4000,5000,6000,7000] | [104,208,312,416,516,620,724,828] | X axis                     |
-| 0x51e8  | IPS       | (same)                               | (same)                            | Y axis                     |
-| 0x51f8  | IPS       | —                                    | torque limit (u16)                | CAL_torque_max_by_rpm_ips        |
-
-Output stored to DAT_400090a4 (torque max ceiling for current RPM/load).
-
-### Torque Limit Factor by RPM × Load (torque_limiter, 16×16 tables)
-
-| Offset  | Trans     | X Axis (RPM)                             | Y Axis (factor/load)                    | Purpose                            |
-|---------|-----------|------------------------------------------|-----------------------------------------|------------------------------------|
-| 0x53bc  | Manual    | [700,1000,1250,1500,1750,2000,2500,3000,3500,4000,4500,5000,5500,6000,6500,7000] | [90,90,90,90,90,138,184,251,…] | X axis |
-| 0x53dc  | Manual    | (same)                                   | (same)                                  | Y axis |
-| 0x53fc  | Manual    | —                                        | torque limit factor (u16)               | CAL_torque_factor_by_rpm_load_manual |
-| 0x564c  | IPS       | [750,1000,1250,1500,1750,2000,2500,3000,3500,4000,4500,5000,5500,6000,6500,7000] | [90,90,90,90,90,138,184,251,…] | X axis |
-| 0x566c  | IPS       | (same)                                   | (same)                                  | Y axis |
-| 0x568c  | IPS       | —                                        | torque limit factor (u16)               | CAL_torque_factor_by_rpm_load_ips |
-
-Combined result: `((factor_16x16 ^ 0x8000) * torque_max_8x8) / 0xff`
-
-### Temperature Compensation (torque_limiter)
-
-| Offset  | Size     | Axis values                          | Purpose                         |
-|---------|----------|--------------------------------------|---------------------------------|
-| 0x5388  | 8  u8    | [16,16,48,80,112,144,176,208]       | X axis (coolant temp °C?)       |
-| 0x5390  | 8  u8    | —                                    | CAL_torque_limit_temp_comp      |
-
-Output: DAT_4000834c
-
-### Torque Limit → Ignition Retard (torque_limiter, u8 3D)
-
-| Offset  | Size     | Purpose                                      |
-|---------|----------|----------------------------------------------|
-| 0x55fc  | ?×? u8   | X axis (unknown)                             |
-| 0x5604  | ?×? u8   | Y axis (unknown)                             |
-| 0x560c  | ?×? u8   | CAL_torque_spark_retard_limit                |
-
-Output: _DAT_40009088 (spark retard from torque limit, doubled with <<1)
+Torque → load target: `0x3036` (16×16 u16, axes 0x2FF6 rpm / 0x3016 torque) converts the final
+target torque to a load target. The rate-limit constants listed in the old version of this file
+(0x222, 0x32C–0x336) have not been re-verified, so they are omitted here.
 
 ---
 
-## Key Calibration Constants (torque_limiter)
+## 2. Torque limiting / intervention arbitration
 
-| Cal Offset | Type  | Purpose                                          |
-|------------|-------|--------------------------------------------------|
-| 0x43dc     | u8    | Engine speed min for torque limiting              |
-| 0x43dd     | u8    | Engine speed max for torque limiting              |
-| 0x43e2     | u8    | Throttle min for torque limiting                  |
-| 0x43e3     | u8    | Throttle max for torque limiting                  |
-| 0x43e6     | u8    | Torque limiter enable mask                        |
-| 0x437e     | u8    | Torque monitoring threshold A (upper)             |
-| 0x437f     | u8    | Torque monitoring threshold B (upper)             |
-| 0x4380     | u8    | Torque monitoring threshold C (lower, negated)    |
-| 0x43fa     | u16   | Torque reduction amount — fast path               |
-| 0x43f8     | u16   | Torque reduction amount — slow path               |
-| 0x443a     | u16   | Torque limit hold duration                        |
-| 0x4484     | u8    | Torque delta limit                                |
-| 0x4ba6     | u8    | Torque monitor enable (slow)                      |
-| 0x4ba7     | u8    | Torque monitor enable (fast)                      |
-| 0x4da6     | u8    | Torque DTC debounce timer (slow)                  |
-| 0x4da7     | u8    | Torque DTC debounce timer (fast)                  |
+All requests are min-arbitrated into `torque_target_air` (0x40001E80, slow/throttle path) and
+`torque_target_spark` (0x40001E5C, fast/spark path). `torque_intervention_src` (0x40003662) records
+the winner: 1 TCS, 2 MSR, 4 TCU, 8 internal, 0x10 IPS shift.
 
-## Key Calibration Constants (torque_to_load_target)
+| Source | Producer | Signals | Notes |
+|---|---|---|---|
+| ESP traction control | `can_rx_esp_unpack` (0xA05984) | `esp_tcs_req_air` / `_spark` = raw − 500 Nm (valid < 0x800), `esp_tcs_active` | held `CAL_torque_req_hold_ticks` (0x50) |
+| ESP MSR (drag-torque increase) | same | `esp_msr_req`, `esp_msr_active` | only above driver demand, capped at 100 Nm |
+| TCU (auto only) | `can_rx_tcu_unpack` (0xA0613C) | `tcu_torque_req` = raw/4 + 400 Nm | |
+| IPS shift (auto only) | `ips_shift_torque_ctrl` (0xA3C2F4) | `ips_shift_torque_req_air` / `_spark` | overrides when `ips_shift_torque_active` |
+| Torque inhibit | `torque_inhibit_limit_update` (0xAB036C) | `torque_inhibit_limit` | `can158_state` (CAN B 0x158) = 10/12 or `can180_trq_req` (CAN A 0x180) = 2 → ramp to `CAL_torque_inhibit_limit_nm` (0xEC50 = 0, i.e. cut); `can180_trq_req` = 1 → hold at driver demand/2 |
+| Brake-stall limiter (auto only) | `stall_torque_limit_update` (0xAAFCE8) | `stall_torque_limit` | see below |
 
-| Cal Offset | Type  | Purpose                                          |
-|------------|-------|--------------------------------------------------|
-| 0x222      | u8    | Torque filtering weight (0-256 = 0-100% old)     |
-| 0x32c      | u16   | Max positive torque delta per cycle               |
-| 0x32e      | u16   | Max negative torque delta per cycle               |
-| 0x330      | u16   | Max torque derivative (rate limiting)             |
-| 0x332      | u16   | Min torque derivative (rate limiting)             |
-| 0x335      | u8    | Torque derivative debounce counter                |
-| 0x336      | u8    | Torque derivative error threshold                 |
+Internal limit: `torque_limit_internal` = min(`torque_arb_stall`, `torque_arb_inhibit`). The stall
+limit releases at `CAL_stall_limit_release_step` (0x2D8) Nm/tick.
+
+Anti-stall floor: if `torque_limit_internal` > `CAL_torque_inhibit_limit_nm` and rpm <
+`CAL_torque_floor_rpm` (0xF8 = 970; `CAL_torque_floor_rpm_hyst` 0x1B2 = 1100 once active), both
+targets are raised to `CAL_torque_floor_nm` (0xF2 = 40 Nm).
+
+### Brake-stall limiter (IPS)
+
+State machine `stall_state` 0..5. It arms when `stall_inhibit_flags` & 0x1FFF == 0
+(`stall_inhibit_flags_calc`). The conditions are: ECT between `ect_cold_thr` (0x43DF) and `ect_hot_thr`
+(0x43DE) (the shared cluster ECT warning thresholds), pedal > `stall_pedal_enable` (0xF0AE = 71.6 %), brake held, TCU in drive, stationary, IPS.
+
+While armed the limit starts at `stall_torque_base` (0x288 = 70) × 256 / `tcu_ratio_raw`, ramps by
+`stall_ramp_step` (0x85EB = 15 Nm/tick) up to `stall_torque_max` (0x85F6 = 210 Nm), and releases
+once the car moves. Its timers and status cals are at 0x85E4–0x8609 and 0xEC34.
+
+The owner states the V6 has no launch control, so this is read as torque-converter stall
+protection. It may instead be vestigial launch logic from the shared platform.
 
 ---
 
-## Comparison with Evora C132E0278
+### CAN frames that limit or inhibit torque
 
-| Emira Table                          | Evora Equivalent                               | Match |
-|--------------------------------------|------------------------------------------------|-------|
-| Torque max by RPM (8×8)             | CAL_torque_limit_by_rpm (gear×RPM)             | Same concept, different layout |
-| Torque factor by RPM×Load (16×16)   | CAL_torque_limit_base_factor (RPM×Load)        | Strong match |
-| Torque limit by coolant (4×5)       | CAL_torque_limit_by_coolant                    | Strong match |
-| Torque→Load 3D (16×16)              | CAL_torque_torque_to_load                      | Strong match |
-| Spark retard from torque limit (3D) | CAL_torque_ign_retard_base                     | Strong match |
-| Temp compensation (1×8)             | CAL_torque_engine_friction_speed_component     | Different — Emira simpler |
+RX messages come from two slot tables, bus A at 0xAC7750 (49 msgs) and bus B at 0xAC7D00 (33 msgs,
+including OBD 0x7DF/0x7E0). The unpack routines are named `canA_rx_<id>_unpack` / `canB_rx_<id>_unpack`
+(`ApplyEmiraCanRx.java`). Each signal has a status byte: 1 = OK, 2 = E2E/counter error, 3 = timeout.
+Every torque-related signal falls back to "no request" on error.
 
-The Evora separates fast (spark) and slow (throttle) torque limits explicitly;
-the Emira uses a single `torque_limiter` that handles both paths through
-bit flags in _DAT_400035dc (0x20000 = TPS limit active, 0x80000 = spark retard active).
-The neutral/no-limit sentinel in the Evora is 911 Nm (0x38f); the Emira uses
-signed 16-bit clamping at ±0x7fff (32767).
+| Frame | Signal | Bits | Effect |
+|---|---|---|---|
+| B 0x124 (E2E id 0x07E6, CRC byte 4) | `esp_trq_tcs_flag` | byte2 b7 | selects TCS mode |
+| | `esp_trq_msr_flag` | byte0 b3 | selects MSR (drag-torque increase) mode |
+| | `esp_trq_req1_raw` | byte0 b0-2 : byte1 | raw − 500 Nm; TCS air-path request, or MSR request |
+| | `esp_trq_req2_raw` | byte2 b0-2 : byte3 | raw − 500 Nm; TCS spark-path request |
+| B 0x158 (E2E id 0x84, CRC byte 0) | `can158_state` | byte1 b4-7 | 10 or 12 → torque cut to 0 Nm; 9 required to arm the brake-stall limiter; 3/6/10/12 inhibit a further feature. Probably gear-selector position (unconfirmed) |
+| A 0x180 | `can180_trq_req` | byte0 b2-3 (valid byte7 b5) | 2 → torque cut to 0 Nm, 1 → hold at driver demand/2; sender unknown |
+| TCU frame (not located) | `0x4001C0D8` / valid `0x4001C0DA` | — | `tcu_torque_req` = raw/4 + 400 Nm. The writer of this signal block was not found in the RX tables. |
+
+## 3. Misfire monitor (formerly mislabelled `torque_limiter`)
+
+`misfire_monitor_task` (0xA6FE6C), `misfire_detect_cyl_events` (0xA70BE8),
+`misfire_cyl_dtc_eval` (0xA6F7A4), `misfire_cat_protect_cyl_cut` (0xA6F6D8).
+
+- The crank ISR stores the 120° segment time per cylinder (`misfire_seg_time_store`). Roughness =
+  crank acceleration minus the learned per-cylinder/per-rpm correction. It is counted against the
+  thresholds below.
+- 200-rev window (600 firings): the bank rate is compared against `tbl_misfire_cat_rate_thr`×2. A
+  failure sets **P1302** and cuts fuel to cylinders with more than 60 % of that bank's misfires.
+- 1000-rev window: the rate is compared against `misfire_emission_thr` (0x4484 = 24). A failure
+  sets **P1301**.
+- **P0301–P0306** when a cylinder has more than 10 % share in a failed window; **P0300** when 2 or
+  more cylinders fail.
+
+| Cal (manual / IPS) | Old (wrong) description | Actual |
+|---|---|---|
+| 0x53FC / 0x568C 16×16 u16 (axes rpm × air charge) | torque limit factor | `tbl_misfire_rough_thr` (offset-binary) |
+| 0x5158 / 0x51F8 8×8 u16 | torque max by rpm | `tbl_misfire_dead_cyl_thr` (100 firings above = dead cylinder) |
+| 0x4F5E / 0x4F98 4×5 u16 | torque limit by coolant | `tbl_misfire_thr_start_comp` (ECT at start × run time; first 2 s disabled) |
+| 0x560C 8×8 u8 | torque → spark retard | `tbl_misfire_cat_rate_thr` |
+| 0x5390 8 u8 | temp compensation | `tbl_misfire_min_torque` (monitor off below this torque_net) |
+| 0x43DC/DD, 0x43E2/E3 | rpm / throttle windows | ECT window, engine_speed_axis window |
+| 0x437E–0x4380, 0x43F8/FA, 0x443A, 0x4400, 0x4570 | monitor thresholds / reduction amounts | load-transient, rough-road (CAN wheel speed) holds |
+| 0x4B99–0x4B9F, 0x4BA6/A7, 0x4DA6/A7 | monitor enables / debounce | DTC config P0300–P0306, P1301/P1302, debounce |
+
+---
+
+## Evora comparison
+
+The earlier Evora mapping (Emira 0x5xxx tables ↔ Evora `CAL_torque_limit_*`) rested on the
+misidentification and is withdrawn. The 911 Nm "no limit" sentinel is shared with the Evora
+(C132E0278).

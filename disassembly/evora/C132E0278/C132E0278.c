@@ -1660,8 +1660,8 @@ u8_count maf_map_isr_count;
 uint8_t maf_map_sample_toggle;
 u8_count maf_map_sample_table_index;
 uint32_t engine_state_failure_flags;
-u16_voltage_5/1023v sensor_adc_maf2;
-u16_voltage_5/1023v sensor_adc_maf1;
+u16_voltage_5/1023v sensor_adc_maf_last;
+u16_voltage_5/1023v sensor_adc_maf;
 u16_count engine_running_confirm_timer;
 u16_time_us CAL_misc_engine_detection_off;
 uint16_t air_density_ambient_ratio_1/20000;
@@ -1677,7 +1677,7 @@ uint16_t ambient_temp_correction_factor_1/20000;
 u16_voltage_5/1023v map_voltage;
 u8_temp_5/8-40c iat_engine_stopped;
 u8_temp_5/8-40c intake_air_temp_engine_stopped;
-u16_voltage_5/1023v intake_air_sensor_voltage;
+u16_voltage_5/1023v sensor_adc_airtemp_tmap;
 uint8_t failed_ignition_cyl_count;
 u8_count ign_cyl_active_count_bank2;
 u8_count ign_cyl_active_count_bank1;
@@ -1687,8 +1687,8 @@ uint8_t torque_cut_coilpack_failure_mask;
 u8_temp_5/8-40c[34] CAL_sensor_engine_air_scaling;
 u8_temp_5/8-40c[34] CAL_sensor_coolant_temp_sensor_engine_off_scaling;
 u8_temp_5/8-40c[34] CAL_sensor_intake_air_scaling;
-u16_voltage_5/1023v coolant_temp_sensor_voltage;
-u16_voltage_5/1023v sensor_adc_engine_air_voltage;
+u16_voltage_5/1023v sensor_adc_coolant;
+u16_voltage_5/1023v sensor_adc_tmaf_temp;
 u16_pressure_mbar obd_ii_atmospheric_baro;
 u8_temp_5/8-40c temp_engine_air;
 u8_temp_5/8-40c coolant_temp_engine_stopped;
@@ -2009,8 +2009,8 @@ u16_voltage_5/1023v obd_ii_o2_sensor5_voltage;
 u16_voltage_5/1023v obd_ii_o2_sensor6_voltage;
 u16_voltage_18/1023v sensor_adc_ecu_voltage;
 u16_voltage_5/1023v oil_pressure_sensor_voltage_raw;
-u16_voltage_5/1023v trans_temp_voltage;
-u16_voltage_5/1023v atmo_baro_sensor_voltage;
+u16_voltage_5/1023v sensor_adc_trans_temp;
+u16_voltage_5/1023v sensor_adc_baro;
 u16_voltage_5/1023v evap_purge_pressure_voltage;
 u16_voltage_5/1023v cruise_switch_voltage;
 u16_voltage_5/1023v fuel_pressure_voltage;
@@ -2058,8 +2058,8 @@ u16_pressure_mbar CAL_sensor_manifold_pressure_sensor_offset;
 u8_temp_5/8-40c trans_fluid_temp_raw;
 short obd_ii_evap_purge_pressure;
 u16_temp_5/8-40c coolant_temp_raw;
-u16_temp_5/8-40c iat;
-uint16_t chargecooler_temp_div_160;
+u16_temp_5/8-40c obd_ii_iat;
+uint16_t tmap_temp_raw;
 u8_voltage_5/255v[16] CAL_sensor_aux_unused_X_voltage;
 uint8_t[16] CAL_sensor_aux_unused;
 u16_pressure_mbar fuel_pressure_abs2;
@@ -2082,7 +2082,7 @@ u8_temp_5/8-40c coolant_temp_derived3;
 u16_pressure_mbar map_filtered;
 uint32_t obd_ii_temp_sensor_diag_flags;
 short ac_evap_temp;
-u16_flow_10mg/s maf_flow;
+u16_flow_10mg/s maf_flow_unused;
 uint32_t trans_fluid_temp_filter_q8;
 uint32_t coolant_temp_filter1_q2560;
 uint32_t iat_filter_q2560;
@@ -3716,8 +3716,8 @@ u16_factor_1/10000 ve_for_speed_density;
 u32_load_mg/stroke load_from_speed_density;
 u16_time_us engine_speed_period_adj;
 u16_flow_100mg/s engine_mass_flow_rate_from_map;
-u16_flow_10mg/s maf_flow_2;
-u16_flow_10mg/s maf_flow_difference;
+u16_flow_10mg/s obd_ii_maf_flow_last;
+u16_flow_10mg/s maf_flow_delta_rate;
 u16_pressure_mbar vacuum_mbar;
 u16_pressure_mbar manifold_pressure_ratio_mbar;
 u16_factor_1/100 load_alphaN_trim_factor;
@@ -10170,7 +10170,7 @@ void save_map_voltage_buffer(u16_voltage_5_1023v param_1)
 
 
 
-int get_adc_maf1(void)
+int get_adc_maf(void)
 
 {
   return (int)(uint)adc_dma_dest[0x32] >> 4;
@@ -10189,32 +10189,32 @@ int get_map_voltage(void)
 int get_maf_avg(void)
 
 {
-  ushort uVar1;
-  ushort uVar2;
-  ushort uVar3;
-  int iVar4;
+  ushort cur;
+  ushort size;
+  ushort idx;
+  int sum;
   
-  iVar4 = 0;
-  uVar3 = maf_voltage_buffer_index;
-  if (CAL_sensor_maf_buffer_size < 0x20) {
+  sum = 0;
+  idx = maf_voltage_buffer_index;
+  if (CAL_sensor_maf_buffer_size < 32) {
     if (CAL_sensor_maf_buffer_size == '\0') {
-      uVar1 = 1;
-      uVar2 = 1;
+      cur = 1;
+      size = 1;
     }
     else {
-      uVar1 = (ushort)CAL_sensor_maf_buffer_size;
-      uVar2 = uVar1;
+      cur = (ushort)CAL_sensor_maf_buffer_size;
+      size = cur;
     }
   }
   else {
-    uVar1 = 0x1f;
-    uVar2 = 0x1f;
+    cur = 31;
+    size = 31;
   }
-  for (; 0 < (short)uVar1; uVar1 = uVar1 - 1) {
-    iVar4 = iVar4 + (short)maf_voltage_buffer[(short)uVar3];
-    uVar3 = uVar3 - 1 & 0x1f;
+  for (; 0 < (short)cur; cur = cur - 1) {
+    sum = sum + (short)maf_voltage_buffer[(short)idx];
+    idx = idx - 1 & 31;
   }
-  return iVar4 / (int)(short)uVar2;
+  return sum / (int)(short)size;
 }
 
 
@@ -11746,16 +11746,15 @@ void engine_speed_and_cyl_cut_update(void)
     uVar4 = coolant_temp;
     if ((engine_state_failure_flags & 2) == 0) {
       uVar4 = lookup_2D_uint8_interpolated_noaxis
-                        ('\x03',coolant_temp_sensor_voltage,
-                         CAL_sensor_coolant_temp_sensor_engine_off_scaling);
+                        ('\x03',sensor_adc_coolant,CAL_sensor_coolant_temp_sensor_engine_off_scaling
+                        );
     }
     coolant_temp_engine_stopped = uVar4;
     iat_engine_stopped =
-         lookup_2D_uint8_interpolated_noaxis
-                   (3,sensor_adc_engine_air_voltage,CAL_sensor_engine_air_scaling);
+         lookup_2D_uint8_interpolated_noaxis(3,sensor_adc_tmaf_temp,CAL_sensor_engine_air_scaling);
     intake_air_temp_engine_stopped =
          lookup_2D_uint8_interpolated_noaxis
-                   (3,intake_air_sensor_voltage,CAL_sensor_intake_air_scaling);
+                   (3,sensor_adc_airtemp_tmap,CAL_sensor_intake_air_scaling);
     if ((COD_base.COD[0] >> 0xd & 7) == 1) {
       thermostat_diag_maf_threshold_ips =
            lookup_2D_uint8_interpolated_noaxis
@@ -11768,15 +11767,15 @@ void engine_speed_and_cyl_cut_update(void)
                      ('\x04',(ushort)coolant_temp_engine_stopped,
                       CAL_ecu_thermostat_diag_maf_threshold_manual);
     }
-    sensor_adc_maf1 = get_adc_maf1();
-    sensor_adc_maf2 = sensor_adc_maf1;
-    set_maf_voltage_buffer(sensor_adc_maf1);
+    sensor_adc_maf = get_adc_maf();
+    sensor_adc_maf_last = sensor_adc_maf;
+    set_maf_voltage_buffer(sensor_adc_maf);
     map_voltage = get_map_voltage();
     save_map_voltage_buffer(map_voltage);
   }
   else {
-    sensor_adc_maf2 = adc_maf_filter();
-    sensor_adc_maf1 = get_maf_avg();
+    sensor_adc_maf_last = adc_maf_filter();
+    sensor_adc_maf = get_maf_avg();
     map_voltage = get_map_avg();
   }
   if ((engine_period_90deg_us < CAL_engine_running_period_max) &&
@@ -13827,27 +13826,28 @@ void adc_sample(void)
 {
   uint uVar1;
   
-  atmo_baro_sensor_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x27] >> 4);
+  sensor_adc_baro = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x27] >> 4);
   oil_pressure_sensor_voltage_raw = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x1a] >> 4);
   evap_purge_pressure_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x13] >> 4);
   cruise_switch_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x10] >> 4);
   clutch_pos_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x1c] >> 4);
-  sensor_adc_engine_air_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xe] >> 4);
+  sensor_adc_tmaf_temp = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xe] >> 4);
   if ((COD_base.COD[1] >> 0x13 & 1) == 1) {
-    trans_temp_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xb] >> 4);
+    sensor_adc_trans_temp = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xb] >> 4);
   }
   else {
-    trans_temp_voltage = 0;
+    sensor_adc_trans_temp = 0;
   }
-  intake_air_sensor_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xf] >> 4);
+  sensor_adc_airtemp_tmap = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xf] >> 4);
   fuel_pressure_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x1e] >> 4);
   fuel_level_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x11] >> 4);
-  coolant_temp_sensor_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xd] >> 4);
+  sensor_adc_coolant = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0xd] >> 4);
   ac_evap_temp_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x1f] >> 4);
   obd_ii_o2_sensor1_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x16] >> 4);
   obd_ii_o2_sensor5_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x17] >> 4);
   obd_ii_o2_sensor2_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x18] >> 4);
   obd_ii_o2_sensor6_voltage = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[0x19] >> 4);
+                    // TODO: are these heater sensor channels actually used?
   o2_sensor1_heater_current = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[4] >> 4);
   o2_sensor2_heater_current = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[5] >> 4);
   o2_sensor5_heater_current = (u16_voltage_5_1023v)((int)(uint)adc_dma_dest[6] >> 4);
@@ -14095,63 +14095,69 @@ uint16_t learneddata_get_table_cell_and_enable_flag
 void adc_convert(void)
 
 {
-  bool bVar1;
   uint fuel_pressure_raw;
-  int iVar2;
+  int iVar1;
   int manifold_pressure_raw;
-  uint uVar3;
+  uint uVar2;
   int temp_manifold_estimated;
-  ushort uVar4;
-  uint16_t uVar5;
-  byte bVar6;
+  ushort uVar3;
+  ushort _coolant_temp_raw;
+  ushort _tmaf_temp_raw;
+  ushort _tmap_temp_raw;
+  uint16_t _ac_evap_temp_raw;
+  byte bVar4;
   ushort _fuel_level_raw;
   bool ect_sensor_out_of_range;
-  bool iat_voltage_valid;
+  bool iat_sensor_out_of_range;
+  bool manifold_temp_out_of_range;
   
   trans_fluid_temp_raw =
-       lookup_2D_uint8_interpolated_noaxis(3,trans_temp_voltage,CAL_sensor_trans_temp_scaling);
-  uVar4 = lookup_2D_uint8_interpolated_noaxis
-                    (3,coolant_temp_sensor_voltage,CAL_sensor_coolant_temp_sensor_engine_off_scaling
-                    );
-  coolant_temp_raw = uVar4 & 0xff;
-  if ((coolant_temp_sensor_voltage < CAL_sensor_coolant_voltage_threshold[1]) ||
-     (CAL_sensor_coolant_voltage_threshold[0] < coolant_temp_sensor_voltage)) {
+       lookup_2D_uint8_interpolated_noaxis(3,sensor_adc_trans_temp,CAL_sensor_trans_temp_scaling);
+  _coolant_temp_raw =
+       lookup_2D_uint8_interpolated_noaxis
+                 (3,sensor_adc_coolant,CAL_sensor_coolant_temp_sensor_engine_off_scaling);
+  coolant_temp_raw = _coolant_temp_raw & 0xff;
+  if ((sensor_adc_coolant < CAL_sensor_coolant_voltage_threshold[1]) ||
+     (CAL_sensor_coolant_voltage_threshold[0] < sensor_adc_coolant)) {
     ect_sensor_out_of_range = false;
   }
   else {
     ect_sensor_out_of_range = true;
   }
-  uVar4 = lookup_2D_uint8_interpolated_noaxis
-                    ('\x03',sensor_adc_engine_air_voltage,CAL_sensor_engine_air_scaling);
-  iat = uVar4 & 0xff;
-  if ((sensor_adc_engine_air_voltage < CAL_sensor_iat_voltage_threshold[1]) ||
-     (CAL_sensor_iat_voltage_threshold[0] < sensor_adc_engine_air_voltage)) {
-    bVar1 = false;
+  _tmaf_temp_raw =
+       lookup_2D_uint8_interpolated_noaxis
+                 ('\x03',sensor_adc_tmaf_temp,CAL_sensor_engine_air_scaling);
+  obd_ii_iat = _tmaf_temp_raw & 0xff;
+  if ((sensor_adc_tmaf_temp < CAL_sensor_iat_voltage_threshold[1]) ||
+     (CAL_sensor_iat_voltage_threshold[0] < sensor_adc_tmaf_temp)) {
+    iat_sensor_out_of_range = false;
   }
   else {
-    bVar1 = true;
+    iat_sensor_out_of_range = true;
   }
-  uVar4 = lookup_2D_uint8_interpolated_noaxis
-                    ('\x03',intake_air_sensor_voltage,CAL_sensor_intake_air_scaling);
-  chargecooler_temp_div_160 = uVar4 & 0xff;
-  if ((intake_air_sensor_voltage < CAL_sensor_intake_air_temp_voltage_threshold[1]) ||
-     (CAL_sensor_intake_air_temp_voltage_threshold[0] < intake_air_sensor_voltage)) {
-    iat_voltage_valid = false;
+  _tmap_temp_raw =
+       lookup_2D_uint8_interpolated_noaxis
+                 ('\x03',sensor_adc_airtemp_tmap,CAL_sensor_intake_air_scaling);
+  tmap_temp_raw = _tmap_temp_raw & 0xff;
+  if ((sensor_adc_airtemp_tmap < CAL_sensor_intake_air_temp_voltage_threshold[1]) ||
+     (CAL_sensor_intake_air_temp_voltage_threshold[0] < sensor_adc_airtemp_tmap)) {
+    manifold_temp_out_of_range = false;
   }
   else {
-    iat_voltage_valid = true;
+    manifold_temp_out_of_range = true;
   }
-  uVar5 = lookup_2D_uint16_interpolated
-                    (16,ac_evap_temp_voltage,CAL_sensor_ac_evap_temp_scaling,
-                     CAL_sensor_ac_evap_temp_scaling_X_voltage);
-  ac_evap_temp = uVar5 - 400;
+  _ac_evap_temp_raw =
+       lookup_2D_uint16_interpolated
+                 (16,ac_evap_temp_voltage,CAL_sensor_ac_evap_temp_scaling,
+                  CAL_sensor_ac_evap_temp_scaling_X_voltage);
+  ac_evap_temp = _ac_evap_temp_raw - 400;
   fuel_pressure_raw = (uint)CAL_sensor_fuel_pressure_scaling;
   fuel_pressure_raw = fuel_pressure_voltage * fuel_pressure_raw;
-  iVar2 = (int)(short)CAL_sensor_fuel_pressure_offset +
+  iVar1 = (int)(short)CAL_sensor_fuel_pressure_offset +
           ((int)fuel_pressure_raw >> 10) +
           (uint)((int)fuel_pressure_raw < 0 && (fuel_pressure_raw & 0x3ff) != 0);
-  fuel_pressure_abs = (u16_pressure_mbar)iVar2;
-  if (0x7fff < iVar2) {
+  fuel_pressure_abs = (u16_pressure_mbar)iVar1;
+  if (0x7fff < iVar1) {
     fuel_pressure_abs = 0x7fff;
   }
   manifold_pressure_raw =
@@ -14167,16 +14173,17 @@ void adc_convert(void)
       obd_ii_manifold_pressure = 0x7fff;
     }
   }
-  maf_flow = lookup_2D_uint16_interpolated
-                       (32,(uint16_t)((int)(uint)adc_dma_dest[0x32] >> 4),CAL_sensor_maf_scaling,
-                        CAL_sensor_maf_scaling_X_signal);
+  maf_flow_unused =
+       lookup_2D_uint16_interpolated
+                 (32,(uint16_t)((int)(uint)adc_dma_dest[0x32] >> 4),CAL_sensor_maf_scaling,
+                  CAL_sensor_maf_scaling_X_signal);
   if (((ignition_on_flags & 0x10) == 0) &&
      ((ushort)((ushort)CAL_ecu_ign_threshold << 2) < sensor_adc_ign_voltage)) {
     trans_fluid_temp_filter_q8 = (uint)trans_fluid_temp_raw << 8;
     coolant_temp_filter1_q2560 = (uint)coolant_temp_raw * 0xa00;
-    iat_filter_q2560 = (uint)iat * 0xa00;
+    iat_filter_q2560 = (uint)obd_ii_iat * 0xa00;
     ac_evap_temp_filter_q8 = (int)ac_evap_temp << 8;
-    chargecooler_temp_filter_q2560 = (uint)chargecooler_temp_div_160 * 0xa00;
+    chargecooler_temp_filter_q2560 = (uint)tmap_temp_raw * 0xa00;
     fuel_pressure_abs_filter_q8 = (uint)fuel_pressure_abs << 8;
     map_filter_q8 = (uint)obd_ii_manifold_pressure << 8;
     clutch_pos_voltage_filter_q8 = (uint)clutch_pos_voltage << 8;
@@ -14201,34 +14208,34 @@ void adc_convert(void)
        (uint)CAL_sensor_coolant_filter_alpha * (uint)coolant_temp_raw;
   coolant_temp_derived3 = (u8_temp_5_8_40c)((int)coolant_temp_filter2_q2560 / 0xa00);
   if ((engine_state_failure_flags & 1) == 0) {
-    if (bVar1) {
+    if (iat_sensor_out_of_range) {
       iat_filter_q2560 =
            (int)((0xa00 - (uint)CAL_sensor_airtemp_tmaf_filter_alpha) * iat_filter_q2560) / 0xa00 +
-           (uint)CAL_sensor_airtemp_tmaf_filter_alpha * (uint)iat;
+           (uint)CAL_sensor_airtemp_tmaf_filter_alpha * (uint)obd_ii_iat;
     }
     temp_engine_air = (u8_temp_5_8_40c)((int)iat_filter_q2560 / 0xa00);
   }
   else {
     temp_engine_air = CAL_sensor_iat_fallback;
   }
-  uVar3 = (0x100 - (uint)CAL_sensor_ac_evap_temp_filter_alpha) * ac_evap_temp_filter_q8;
+  uVar2 = (0x100 - (uint)CAL_sensor_ac_evap_temp_filter_alpha) * ac_evap_temp_filter_q8;
   ac_evap_temp_filter_q8 =
-       ((int)uVar3 >> 8) + (uint)((int)uVar3 < 0 && (uVar3 & 0xff) != 0) +
+       ((int)uVar2 >> 8) + (uint)((int)uVar2 < 0 && (uVar2 & 0xff) != 0) +
        (uint)CAL_sensor_ac_evap_temp_filter_alpha * (int)ac_evap_temp;
   obd_ii_ac_evap_temp =
        (short)((uint)ac_evap_temp_filter_q8 >> 8) +
        (ushort)(ac_evap_temp_filter_q8 < 0 && (ac_evap_temp_filter_q8 & 0xffU) != 0);
-  uVar3 = (0x100 - (uint)CAL_sensor_trans_fluid_temp_filter_alpha) * trans_fluid_temp_filter_q8;
+  uVar2 = (0x100 - (uint)CAL_sensor_trans_fluid_temp_filter_alpha) * trans_fluid_temp_filter_q8;
   trans_fluid_temp_filter_q8 =
-       ((int)uVar3 >> 8) + (uint)((int)uVar3 < 0 && (uVar3 & 0xff) != 0) +
+       ((int)uVar2 >> 8) + (uint)((int)uVar2 < 0 && (uVar2 & 0xff) != 0) +
        (uint)CAL_sensor_trans_fluid_temp_filter_alpha * (uint)trans_fluid_temp_raw;
   trans_fluid_temp_u8 =
        (char)(trans_fluid_temp_filter_q8 >> 8) +
        ((int)trans_fluid_temp_filter_q8 < 0 && (trans_fluid_temp_filter_q8 & 0xff) != 0);
   if ((clutch_pos_sensor & 8) == 0) {
-    uVar3 = (0x100 - (uint)CAL_sensor_clutch_position_filter_alpha) * clutch_pos_voltage_filter_q8;
+    uVar2 = (0x100 - (uint)CAL_sensor_clutch_position_filter_alpha) * clutch_pos_voltage_filter_q8;
     clutch_pos_voltage_filter_q8 =
-         ((int)uVar3 >> 8) + (uint)((int)uVar3 < 0 && (uVar3 & 0xff) != 0) +
+         ((int)uVar2 >> 8) + (uint)((int)uVar2 < 0 && (uVar2 & 0xff) != 0) +
          (uint)CAL_sensor_clutch_position_filter_alpha * (uint)clutch_pos_voltage;
     clutch_pos_voltage_filtered =
          (short)(clutch_pos_voltage_filter_q8 >> 8) +
@@ -14239,19 +14246,19 @@ void adc_convert(void)
     clutch_pos_voltage_filtered = 0;
   }
   if ((engine_state_failure_flags & 0x800000) == 0) {
-    if (iat_voltage_valid) {
+    if (manifold_temp_out_of_range) {
       chargecooler_temp_filter_q2560 =
            (int)((0xa00 - (uint)CAL_sensor_intake_air_temp_filter_scaling) *
                 chargecooler_temp_filter_q2560) / 0xa00 +
-           (uint)CAL_sensor_intake_air_temp_filter_scaling * (uint)chargecooler_temp_div_160;
+           (uint)CAL_sensor_intake_air_temp_filter_scaling * (uint)tmap_temp_raw;
     }
     obd_ii_manifold_temp = (u8_temp_5_8_40c)((int)chargecooler_temp_filter_q2560 / 0xa00);
   }
   else {
-    bVar6 = lookup_3D_uint8_interpolated
+    bVar4 = lookup_3D_uint8_interpolated
                       (8,8,0,0,CAL_sensor_tmap_expected_temp,CAL_sensor_tmap_expected_temp_X_rpm,
                        CAL_sensor_tmap_expected_temp_Y_load);
-    temp_manifold_estimated = ((uint)temp_engine_air + (uint)tmap_expected_raw) - (uint)bVar6;
+    temp_manifold_estimated = ((uint)temp_engine_air + (uint)tmap_expected_raw) - (uint)bVar4;
     if (temp_manifold_estimated < 0x100) {
       if (temp_manifold_estimated < 0) {
         obd_ii_manifold_temp = 0;
@@ -14298,32 +14305,32 @@ void adc_convert(void)
   if (_fuel_level_raw < 0x100) {
     fuel_level_raw = (uint8_t)_fuel_level_raw;
   }
-  uVar3 = (uint)evap_purge_pressure_voltage * (uint)CAL_sensor_evap_purge_pressure_scaling;
+  uVar2 = (uint)evap_purge_pressure_voltage * (uint)CAL_sensor_evap_purge_pressure_scaling;
   obd_ii_evap_purge_pressure =
-       (((short)((int)uVar3 >> 10) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x3ff) != 0)) -
+       (((short)((int)uVar2 >> 10) + (ushort)((int)uVar2 < 0 && (uVar2 & 0x3ff) != 0)) -
        CAL_evap_purge_pressure_offset) - evap_purge_pressure_zero_offset;
   if ((engine_state_failure_flags & 8) == 0) {
-    if ((int)(uint)atmo_baro_sensor_voltage <
+    if ((int)(uint)sensor_adc_baro <
         (CAL_sensor_baro_offset * -0x400) / (int)(uint)CAL_sensor_baro_gain) {
       obd_ii_atmospheric_baro = 0;
     }
     else {
-      uVar3 = (uint)atmo_baro_sensor_voltage * (uint)CAL_sensor_baro_gain;
+      uVar2 = (uint)sensor_adc_baro * (uint)CAL_sensor_baro_gain;
       obd_ii_atmospheric_baro =
            CAL_sensor_baro_offset +
-           (short)((int)uVar3 >> 10) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x3ff) != 0);
+           (short)((int)uVar2 >> 10) + (ushort)((int)uVar2 < 0 && (uVar2 & 0x3ff) != 0);
     }
   }
   else {
     obd_ii_atmospheric_baro = CAL_sensor_baro_sensor_failure_fallback;
   }
-  uVar4 = (ushort)((int)(uint)tps_16bit >> 4);
-  if ((short)uVar4 < 0) {
+  uVar3 = (ushort)((int)(uint)tps_16bit >> 4);
+  if ((short)uVar3 < 0) {
     tps_8bit = '\0';
   }
   else {
     tps_8bit = (u8_factor_1_255)((int)(uint)tps_16bit >> 4);
-    if (0xff < uVar4) {
+    if (0xff < uVar3) {
       tps_8bit = 0xff;
     }
   }
@@ -14334,33 +14341,33 @@ void adc_convert(void)
       map = 0;
     }
     else {
-      uVar3 = (uint)map_voltage * (uint)CAL_sensor_manifold_pressure_sensor_scaling;
+      uVar2 = (uint)map_voltage * (uint)CAL_sensor_manifold_pressure_sensor_scaling;
       map = CAL_sensor_manifold_pressure_sensor_offset +
-            (short)((int)uVar3 >> 10) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x3ff) != 0);
+            (short)((int)uVar2 >> 10) + (ushort)((int)uVar2 < 0 && (uVar2 & 0x3ff) != 0);
     }
   }
   else {
     map = manifold_pressure_calculated;
   }
-  uVar3 = (0x100 - (uint)CAL_sensor_map_filter_alpha) * map_filter_q8;
+  uVar2 = (0x100 - (uint)CAL_sensor_map_filter_alpha) * map_filter_q8;
   map_filter_q8 =
-       ((int)uVar3 >> 8) + (uint)((int)uVar3 < 0 && (uVar3 & 0xff) != 0) +
+       ((int)uVar2 >> 8) + (uint)((int)uVar2 < 0 && (uVar2 & 0xff) != 0) +
        (uint)CAL_sensor_map_filter_alpha * (uint)obd_ii_manifold_pressure;
   map_filtered = (short)(map_filter_q8 >> 8) +
                  (ushort)((int)map_filter_q8 < 0 && (map_filter_q8 & 0xff) != 0);
   if (CAL_oil_pressure_warning_light_mode == ANALOG_SENSOR) {
-    uVar3 = (uint)oil_pressure_sensor_voltage_raw * (uint)CAL_oil_pressure_switch_voltage_scaling;
-    iVar2 = (int)(short)CAL_oil_pressure_switch_offset +
-            ((int)uVar3 >> 10) + (uint)((int)uVar3 < 0 && (uVar3 & 0x3ff) != 0);
-    oil_pressure_switch_raw = (short)iVar2;
-    if (0x7fff < iVar2) {
+    uVar2 = (uint)oil_pressure_sensor_voltage_raw * (uint)CAL_oil_pressure_switch_voltage_scaling;
+    iVar1 = (int)(short)CAL_oil_pressure_switch_offset +
+            ((int)uVar2 >> 10) + (uint)((int)uVar2 < 0 && (uVar2 & 0x3ff) != 0);
+    oil_pressure_switch_raw = (short)iVar1;
+    if (0x7fff < iVar1) {
       oil_pressure_switch_raw = 0x7fff;
     }
   }
   if ((engine_state_failure_flags & 0x4000000) == 0) {
-    uVar3 = (0x100 - (uint)CAL_sensor_fuel_pressure_filter_alpha) * fuel_pressure_abs_filter_q8;
+    uVar2 = (0x100 - (uint)CAL_sensor_fuel_pressure_filter_alpha) * fuel_pressure_abs_filter_q8;
     fuel_pressure_abs_filter_q8 =
-         ((int)uVar3 >> 8) + (uint)((int)uVar3 < 0 && (uVar3 & 0xff) != 0) +
+         ((int)uVar2 >> 8) + (uint)((int)uVar2 < 0 && (uVar2 & 0xff) != 0) +
          (uint)CAL_sensor_fuel_pressure_filter_alpha * (uint)fuel_pressure_abs;
     fuel_pressure_abs2 =
          (short)(fuel_pressure_abs_filter_q8 >> 8) +
@@ -21169,13 +21176,13 @@ void engine_load(void)
          (u16_flow_100mg_s)
          ((int)(load_from_speed_density * 100000) / (int)(uint)engine_speed_period_adj);
   }
-  maf_flow_2 = lookup_2D_uint16_interpolated
-                         (32,sensor_adc_maf2,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_signal)
-  ;
+  obd_ii_maf_flow_last =
+       lookup_2D_uint16_interpolated
+                 (32,sensor_adc_maf_last,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_signal);
   obd_ii_maf_flow =
        lookup_2D_uint16_interpolated
-                 (32,sensor_adc_maf1,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_signal);
-  maf_flow_difference = obd_ii_maf_flow - maf_flow_2;
+                 (32,sensor_adc_maf,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_signal);
+  maf_flow_delta_rate = obd_ii_maf_flow - obd_ii_maf_flow_last;
   if (CAL_tmap_use_for_load == false) {
     if (manifold_pressure_calculated < obd_ii_atmospheric_baro) {
       vacuum_mbar = obd_ii_atmospheric_baro - manifold_pressure_calculated;
@@ -21290,7 +21297,7 @@ void engine_load(void)
                     // 
                     // The actual computation is 
                     // 
-                    //   load_measured_maf = ((obd_ii_maf_flow + maf_flow_2) / 2 *
+                    //   load_measured_maf = ((obd_ii_maf_flow + obd_ii_maf_flow_last) / 2 *
                     // engine_speed_period_adj) / 100000
                     // 
   _load_alphaN_maf_error_correction =
@@ -23872,7 +23879,7 @@ void obd_ii_ff_set_data(void)
   obd_ii_FF_ign_advance =
        (char)((int)obd_ii_ign_adv_per_cylinder[0] - ((int)obd_ii_ign_adv_per_cylinder[0] >> 0x1f) >>
              1) + 0x80;
-  obd_ii_FF_iat = (u8_temp__40c)((uint)iat * 0xa0 >> 8);
+  obd_ii_FF_iat = (u8_temp__40c)((uint)obd_ii_iat * 0xa0 >> 8);
   obd_ii_FF_maf_flow_1 = obd_ii_maf_flow;
   obd_ii_FF_tps_x4 = get_tps();
   obd_ii_FF_runtime_since_start = (u16_time_s)((ulonglong)runtime_since_start / 200);
@@ -23893,7 +23900,7 @@ void obd_ii_ff_set_data(void)
   obd_ii_FF_accelerator_pos_d = (u8_factor_1_255)((int)(uint)accelerator_pedal_pos_d >> 2);
   obd_ii_FF_accelerator_pos_e = (u8_factor_1_255)((int)(uint)accelerator_pedal_pos_e >> 2);
   obd_ii_FF_throttle_target_pos = (u8_factor_1_255)((short)obd_ii_commanded_throttle_actuator >> 4);
-  obd_ii_FF_chargecooler_temp = (u8_temp__40c)((uint)chargecooler_temp_div_160 * 0xa0 >> 8);
+  obd_ii_FF_chargecooler_temp = (u8_temp__40c)((uint)tmap_temp_raw * 0xa0 >> 8);
   return;
 }
 
@@ -39919,7 +39926,7 @@ void obd_ii_monitor_completion_update(void)
     }
   }
   if (((CAL_obd_ii_P0102 & 7) != 0) && (engine_is_running != false)) {
-    if (sensor_adc_maf1 < CAL_obd_ii_maf_adc_low_limit) {
+    if (sensor_adc_maf < CAL_obd_ii_maf_adc_low_limit) {
       obd_ii_p0102_fail_ticks = obd_ii_p0102_fail_ticks + 1;
       if ((((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0102_fail_ticks) &&
           (obd_ii_p0102_fail_ticks = 0, obd_ii_p0102_health != '\0')) &&
@@ -39940,7 +39947,7 @@ void obd_ii_monitor_completion_update(void)
   if ((((CAL_obd_ii_P0103 & 7) != 0) && (engine_is_running != false)) &&
      ((engine_speed_16bit < CAL_obd_ii_monitor_rpm_min || (tps_8bit < CAL_obd_ii_monitor_tps_min))))
   {
-    if (CAL_obd_ii_maf_adc_high_limit < sensor_adc_maf1) {
+    if (CAL_obd_ii_maf_adc_high_limit < sensor_adc_maf) {
       obd_ii_p0103_fail_ticks = obd_ii_p0103_fail_ticks + 1;
       if ((((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0103_fail_ticks) &&
           (obd_ii_p0103_fail_ticks = 0, obd_ii_p0103_health != '\0')) &&
@@ -40099,7 +40106,7 @@ void obd_ii_monitor_completion_update(void)
     }
   }
   if (((CAL_obd_ii_P0107 & 7) != 0) && (engine_is_running != false)) {
-    if (atmo_baro_sensor_voltage < CAL_sensor_adc_baro_low_limit) {
+    if (sensor_adc_baro < CAL_sensor_adc_baro_low_limit) {
       obd_ii_p0107_fail_ticks = obd_ii_p0107_fail_ticks + 1;
       if ((((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0107_fail_ticks) &&
           (obd_ii_p0107_fail_ticks = 0, obd_ii_p0107_health != '\0')) &&
@@ -40118,7 +40125,7 @@ void obd_ii_monitor_completion_update(void)
     }
   }
   if (((CAL_obd_ii_P0108 & 7) != 0) && (engine_is_running != false)) {
-    if (CAL_sensor_adc_baro_high_limit < atmo_baro_sensor_voltage) {
+    if (CAL_sensor_adc_baro_high_limit < sensor_adc_baro) {
       obd_ii_p0108_fail_ticks = obd_ii_p0108_fail_ticks + 1;
       if ((((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0108_fail_ticks) &&
           (obd_ii_p0108_fail_ticks = 0, obd_ii_p0108_health != '\0')) &&
@@ -40294,10 +40301,10 @@ void obd_ii_monitor_completion_update(void)
       }
     }
   }
-  if (sensor_adc_engine_air_voltage < CAL_sensor_iat_voltage_threshold[1]) {
+  if (sensor_adc_tmaf_temp < CAL_sensor_iat_voltage_threshold[1]) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xfffdffff | 0x10000;
   }
-  else if (CAL_sensor_iat_voltage_threshold[0] < sensor_adc_engine_air_voltage) {
+  else if (CAL_sensor_iat_voltage_threshold[0] < sensor_adc_tmaf_temp) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xfffeffff | 0x20000;
   }
   else {
@@ -40306,11 +40313,11 @@ void obd_ii_monitor_completion_update(void)
   if ((CAL_obd_ii_P0111 & 7) != 0) {
     if (((CAL_sensor_temp_diagnostic_startup_delay < runtime_since_start) &&
         ((obd_ii_temp_sensor_diag_flags & 0x30000) == 0)) && ((obd_ii_p0111_status & 2) == 0)) {
-      if (sensor_adc_engine_air_voltage < obd_ii_p0111_iat_voltage_min) {
-        obd_ii_p0111_iat_voltage_min = sensor_adc_engine_air_voltage;
+      if (sensor_adc_tmaf_temp < obd_ii_p0111_iat_voltage_min) {
+        obd_ii_p0111_iat_voltage_min = sensor_adc_tmaf_temp;
       }
-      if (obd_ii_p0111_iat_voltage_max < sensor_adc_engine_air_voltage) {
-        obd_ii_p0111_iat_voltage_max = sensor_adc_engine_air_voltage;
+      if (obd_ii_p0111_iat_voltage_max < sensor_adc_tmaf_temp) {
+        obd_ii_p0111_iat_voltage_max = sensor_adc_tmaf_temp;
       }
       if ((int)(uint)CAL_obd_ii_P0111_iat_span_min <
           (int)((uint)obd_ii_p0111_iat_voltage_max - (uint)obd_ii_p0111_iat_voltage_min)) {
@@ -40319,7 +40326,7 @@ void obd_ii_monitor_completion_update(void)
       }
     }
     if ((engine_is_running != false) && ((obd_ii_temp_sensor_diag_flags & 0x30000) == 0)) {
-      lVar5 = libc_abs((ulonglong)iat - (ulonglong)temp_engine_air);
+      lVar5 = libc_abs((ulonglong)obd_ii_iat - (ulonglong)temp_engine_air);
       if ((int)(uint)CAL_obd_ii_P0111_iat_agreement_tol < (int)lVar5) {
         obd_ii_p0111_debounce_ticks = obd_ii_p0111_debounce_ticks + 1;
         if ((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0111_debounce_ticks) {
@@ -40360,8 +40367,8 @@ void obd_ii_monitor_completion_update(void)
     }
     if (((CAL_obd_ii_P0111 & 8) != 0) && ((obd_ii_p0111_status & 2) != 0)) {
       obd_ii_p0111_status = obd_ii_p0111_status & 0xfd;
-      obd_ii_p0111_iat_voltage_max = sensor_adc_engine_air_voltage;
-      obd_ii_p0111_iat_voltage_min = sensor_adc_engine_air_voltage;
+      obd_ii_p0111_iat_voltage_max = sensor_adc_tmaf_temp;
+      obd_ii_p0111_iat_voltage_min = sensor_adc_tmaf_temp;
     }
   }
   if (((CAL_obd_ii_P0112 & 7) != 0) && (engine_is_running != false)) {
@@ -40402,10 +40409,10 @@ void obd_ii_monitor_completion_update(void)
       }
     }
   }
-  if (intake_air_sensor_voltage < CAL_sensor_intake_air_temp_voltage_threshold[1]) {
+  if (sensor_adc_airtemp_tmap < CAL_sensor_intake_air_temp_voltage_threshold[1]) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xfff7ffff | 0x40000;
   }
-  else if (CAL_sensor_intake_air_temp_voltage_threshold[0] < intake_air_sensor_voltage) {
+  else if (CAL_sensor_intake_air_temp_voltage_threshold[0] < sensor_adc_airtemp_tmap) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xfffbffff | 0x80000;
   }
   else {
@@ -40420,11 +40427,11 @@ void obd_ii_monitor_completion_update(void)
          ((LEA_obd_ii_P0118_dtc_state & 4) == 0)))) &&
        (((obd_ii_p0096_status & 2) == 0 &&
         (CAL_sensor_temp_diagnostic_startup_delay < runtime_since_start)))) {
-      if (intake_air_sensor_voltage < obd_ii_p0096_iat2_voltage_min) {
-        obd_ii_p0096_iat2_voltage_min = intake_air_sensor_voltage;
+      if (sensor_adc_airtemp_tmap < obd_ii_p0096_iat2_voltage_min) {
+        obd_ii_p0096_iat2_voltage_min = sensor_adc_airtemp_tmap;
       }
-      if (obd_ii_p0096_iat2_voltage_max < intake_air_sensor_voltage) {
-        obd_ii_p0096_iat2_voltage_max = intake_air_sensor_voltage;
+      if (obd_ii_p0096_iat2_voltage_max < sensor_adc_airtemp_tmap) {
+        obd_ii_p0096_iat2_voltage_max = sensor_adc_airtemp_tmap;
       }
       if ((int)(uint)CAL_obd_ii_iat_activity_min_delta <
           (int)((uint)obd_ii_p0096_iat2_voltage_max - (uint)obd_ii_p0096_iat2_voltage_min)) {
@@ -40462,7 +40469,7 @@ void obd_ii_monitor_completion_update(void)
     }
     obd_ii_p0096_status = bVar8;
     if (engine_is_running != false) {
-      lVar5 = libc_abs((ulonglong)chargecooler_temp_div_160 - (ulonglong)obd_ii_manifold_temp);
+      lVar5 = libc_abs((ulonglong)tmap_temp_raw - (ulonglong)obd_ii_manifold_temp);
       if ((int)(uint)CAL_obd_ii_cac_temp_agreement_tol < (int)lVar5) {
         obd_ii_p0096_cac_agree_ticks = obd_ii_p0096_cac_agree_ticks + 1;
         if ((short)obd_ii_monitor_debounce_ticks <= (short)obd_ii_p0096_cac_agree_ticks) {
@@ -40628,10 +40635,10 @@ void obd_ii_monitor_completion_update(void)
       }
     }
   }
-  if (coolant_temp_sensor_voltage < CAL_sensor_coolant_voltage_threshold[1]) {
+  if (sensor_adc_coolant < CAL_sensor_coolant_voltage_threshold[1]) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xffdfffff | 0x100000;
   }
-  else if (CAL_sensor_coolant_voltage_threshold[0] < coolant_temp_sensor_voltage) {
+  else if (CAL_sensor_coolant_voltage_threshold[0] < sensor_adc_coolant) {
     obd_ii_temp_sensor_diag_flags = obd_ii_temp_sensor_diag_flags & 0xffefffff | 0x200000;
   }
   else {
@@ -41971,16 +41978,14 @@ uint8_t obd_ii_coolant_temp_rationality_check(void)
     obd_ii_p0116_stuck_window_count = '\0';
     obd_ii_p0116_coolant_raw_max =
          lookup_2D_uint16_interpolated_noaxis_scale_8bit_to_10bit
-                   ('\x03',coolant_temp_sensor_voltage,
-                    CAL_sensor_coolant_temp_sensor_engine_off_scaling);
+                   ('\x03',sensor_adc_coolant,CAL_sensor_coolant_temp_sensor_engine_off_scaling);
     obd_ii_p0116_stuck_check_state = '\x03';
     obd_ii_p0116_stuck_holdoff_timer = CAL_obd_ii_coolant_rationality_holdoff_time;
     obd_ii_p0116_coolant_raw_min = obd_ii_p0116_coolant_raw_max;
   }
   else if (obd_ii_p0116_stuck_check_state == '\x03') {
     uVar4 = lookup_2D_uint16_interpolated_noaxis_scale_8bit_to_10bit
-                      ('\x03',coolant_temp_sensor_voltage,
-                       CAL_sensor_coolant_temp_sensor_engine_off_scaling);
+                      ('\x03',sensor_adc_coolant,CAL_sensor_coolant_temp_sensor_engine_off_scaling);
     uVar2 = uVar4;
     if (((int)(short)uVar4 <= (int)(uint)obd_ii_p0116_coolant_raw_max) &&
        (uVar2 = obd_ii_p0116_coolant_raw_max,
@@ -49933,7 +49938,7 @@ void obd_ii_mode01_processing(void)
       bVar3 = resp_len + 1;
       obd_ii_response[resp_len] = obd_ii_request[i & 0xff];
       resp_len = resp_len + 2;
-      obd_ii_response[bVar3] = (byte)((uint)iat * 0xa0 >> 8);
+      obd_ii_response[bVar3] = (byte)((uint)obd_ii_iat * 0xa0 >> 8);
       break;
     case 0x10:
       obd_ii_response[resp_len] = obd_ii_request[i & 0xff];
@@ -50206,7 +50211,7 @@ void obd_ii_mode01_processing(void)
     case 0x77:
       obd_ii_response[resp_len] = obd_ii_request[i & 0xff];
       obd_ii_response[(byte)(resp_len + 1)] = 1;
-      obd_ii_response[(byte)(resp_len + 2)] = (byte)((uint)chargecooler_temp_div_160 * 0xa0 >> 8);
+      obd_ii_response[(byte)(resp_len + 2)] = (byte)((uint)tmap_temp_raw * 0xa0 >> 8);
       obd_ii_response[(byte)(resp_len + 3)] = 0;
       bVar3 = resp_len + 5;
       obd_ii_response[(byte)(resp_len + 4)] = 0;
@@ -58210,7 +58215,7 @@ void obd_ii_trans_fluid_diagnostic(void)
     }
   }
   if (((CAL_obd_ii_P0712 & 7) != 0) && (engine_is_running)) {
-    if (trans_temp_voltage < CAL_trans_temp_voltage_threshold[1]) {
+    if (sensor_adc_trans_temp < CAL_trans_temp_voltage_threshold[1]) {
       obd_ii_p0712_fail_ticks = obd_ii_p0712_fail_ticks + 1;
       if ((((int)(short)obd_ii_monitor_debounce_ticks <= (int)(uint)obd_ii_p0712_fail_ticks) &&
           (obd_ii_p0712_fail_ticks = 0, obd_ii_p0712_health != '\0')) &&
@@ -58229,7 +58234,7 @@ void obd_ii_trans_fluid_diagnostic(void)
     }
   }
   if (((CAL_obd_ii_P0713 & 7) != 0) && (engine_is_running != false)) {
-    if (CAL_trans_temp_voltage_threshold[0] < trans_temp_voltage) {
+    if (CAL_trans_temp_voltage_threshold[0] < sensor_adc_trans_temp) {
       obd_ii_p0713_fail_ticks = obd_ii_p0713_fail_ticks + 1;
       if ((((int)(short)obd_ii_monitor_debounce_ticks <= (int)(uint)obd_ii_p0713_fail_ticks) &&
           (obd_ii_p0713_fail_ticks = 0, obd_ii_p0713_health != '\0')) &&

@@ -1665,7 +1665,7 @@ undefined4 obd_ii_mode2f_flags_enabled;
 u8_factor_1/255 tps_8bit;
 u8_rspeed_125/4+500rpm[16] LEA_load_alphaN_trim_factor_X_rpm;
 u8_time_5ms hc08_rx_timeout_timer;
-u16_flow_10mg/s maf_flow_1;
+u16_flow_10mg/s obd_ii_maf_flow;
 u8_factor_1/255 knock_inhibit_tps_max;
 undefined2 _load_to_tps_trim_factor_cell;
 uint8_t torque_limit_source_flags;
@@ -1925,9 +1925,9 @@ u8_count torque_cut_level_prev;
 uint8_t failed_ignition_cyl_count_prev;
 u16_time_4us CAL_misc_engine_detection_on;
 u16_time_4us CAL_misc_engine_detection_off;
-u16_voltage_5/1023v sensor_adc_maf2;
+u16_voltage_5/1023v sensor_adc_maf_last;
 uint8_t failed_ignition_cyl_count;
-u16_voltage_5/1023v sensor_adc_maf1;
+u16_voltage_5/1023v sensor_adc_maf;
 u16_voltage_5/1023v sensor_adc_tmaf_temp;
 u8_temp_5/8-40c[34] CAL_sensor_airtemp_TMAF_temp;
 u16_voltage_5/1023v sensor_adc_map;
@@ -2266,7 +2266,7 @@ uint8_t[16] CAL_sensor_fuel_pressure_sensor_unused;
 u8_temp_5/8-40c CAL_sensor_iat_fallback;
 u8_voltage_5/255v[16] CAL_sensor_fuel_pressure_sensor_unused_X_voltage;
 uint8_t obd_ii_P0071_fail_counter;
-undefined2 coolant_temp_raw;
+u16_temp_5/8-40c coolant_temp_raw;
 u16_temp_5/8-40c air_temp_not_wired;
 undefined2 ac_evap_temp_scaled;
 uint16_t[16] CAL_sensor_ac_evap_temp_scaling;
@@ -3727,8 +3727,8 @@ u8_factor_1/255[16] CAL_load_alphaN_base_Y_tps;
 u8_factor_1/100[256] LEA_load_alphaN_trim_factor;
 u8_factor_1/255[16] LEA_load_alphaN_trim_factor_Y_tps;
 u16_pressure_mbar vacuum;
-u16_flow_10mg/s maf_flow_2;
-u16_flow_10mg/s maf_flow_difference;
+u16_flow_10mg/s obd_ii_maf_flow_last;
+u16_flow_10mg/s maf_flow_delta_rate;
 u8_factor_1/255[16] CAL_knock_inhibit_tps_max;
 u8_factor_1/255[16] CAL_sensor_P0106_min_tps_threshold;
 u8_rspeed_125/4+500rpm[16] CAL_knock_inhibit_tps_max_X_rpm;
@@ -13999,9 +13999,10 @@ void interrupt_timer_2000hz(void)
       obd_ii_accumulated_mass_air = 0;
     }
     else if (obd_ii_accumulated_mass_air != 0xffffffff) {
-      obd_ii_accumulated_mass_air = obd_ii_accumulated_mass_air + maf_flow_1 / 20;
+      obd_ii_accumulated_mass_air = obd_ii_accumulated_mass_air + obd_ii_maf_flow / 20;
       obd_P0128_weighted_air_mass =
-           obd_P0128_weighted_air_mass + ((uint)maf_flow_1 * (uint)obd_P0128_heat_weight) / 5100;
+           obd_P0128_weighted_air_mass +
+           ((uint)obd_ii_maf_flow * (uint)obd_P0128_heat_weight) / 5100;
     }
     if (obd_ii_accumulated_mass_air < 0x3e8000) {
       maf_accumulated_2 = (u16_mass_g)((ulonglong)obd_ii_accumulated_mass_air / 1000);
@@ -14134,7 +14135,7 @@ void set_maf_voltage_buffer(u16_voltage_5_1023v sensor_adc_maf1)
 
 
 
-int read_adc_maf1(void)
+int get_adc_maf(void)
 
 {
   return (int)(uint)adc_dma_dest[0x32] >> 4;
@@ -15629,14 +15630,14 @@ void engine_speed_and_cyl_cut_update(void)
                      (4,(ushort)coolant_temp_engine_stopped,
                       CAL_ecu_thermostat_diag_maf_threshold_manual);
     }
-    sensor_adc_maf1 = read_adc_maf1();
-    sensor_adc_maf2 = sensor_adc_maf1;
+    sensor_adc_maf = get_adc_maf();
+    sensor_adc_maf_last = sensor_adc_maf;
     sensor_adc_map = read_map_adc_voltage();
-    set_maf_voltage_buffer(sensor_adc_maf1);
+    set_maf_voltage_buffer(sensor_adc_maf);
   }
   else {
-    sensor_adc_maf2 = maf_avg2();
-    sensor_adc_maf1 = maf_avg1();
+    sensor_adc_maf_last = maf_avg2();
+    sensor_adc_maf = maf_avg1();
     sensor_adc_map = baro_avg();
   }
   if ((engine_speed_period_2 < CAL_misc_engine_detection_on) && (engine_running_confirm_timer == 0))
@@ -17381,7 +17382,7 @@ void adc_convert(void)
   
   _coolant_temp_raw =
        lookup_2D_uint8_interpolated_noaxis(3,sensor_adc_coolant,CAL_sensor_coolant_scaling);
-  coolant_temp_raw = (ushort)_coolant_temp_raw;
+  coolant_temp_raw = (u16_temp_5_8_40c)_coolant_temp_raw;
   _tmaf_temp = lookup_2D_uint8_interpolated_noaxis
                          (3,sensor_adc_tmaf_temp,CAL_sensor_airtemp_TMAF_temp);
   obd_ii_iat = (u16_temp_5_8_40c)_tmaf_temp;
@@ -18851,7 +18852,7 @@ void injection_200hz(void)
     soak_timer_tick_10hz___ = 20;
     if (engine_is_running) {
       if (soak_time_remaining != 0) {
-        uVar1 = (uint)maf_flow_1 / (CAL_inj_post_start_enrichment_decay_divisor + 1);
+        uVar1 = (uint)obd_ii_maf_flow / (CAL_inj_post_start_enrichment_decay_divisor + 1);
         if (uVar1 < soak_time_remaining) {
           uVar3 = soak_time_remaining - (short)uVar1;
         }
@@ -23370,13 +23371,13 @@ void engine_load(void)
          lookup_2D_uint8_interpolated
                    (16,engine_speed_3,CAL_tps_scaling_factor_rpm,CAL_tps_scaling_factor_rpm_X_rpm);
   }
-  maf_flow_2 = lookup_2D_uint16_interpolated
-                         (32,sensor_adc_maf2,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_voltage
-                         );
-  maf_flow_1 = lookup_2D_uint16_interpolated
-                         (32,sensor_adc_maf1,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_voltage
-                         );
-  maf_flow_difference = maf_flow_1 - maf_flow_2;
+  obd_ii_maf_flow_last =
+       lookup_2D_uint16_interpolated
+                 (32,sensor_adc_maf_last,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_voltage);
+  obd_ii_maf_flow =
+       lookup_2D_uint16_interpolated
+                 (32,sensor_adc_maf,CAL_sensor_maf_scaling,CAL_sensor_maf_scaling_X_voltage);
+  maf_flow_delta_rate = obd_ii_maf_flow - obd_ii_maf_flow_last;
   if ((int)(uint)manifold_pressure_calculated < (int)(short)obd_ii_atmospheric_baro) {
     vacuum = obd_ii_atmospheric_baro - manifold_pressure_calculated;
     if (1023 < (short)vacuum) {
@@ -24467,26 +24468,26 @@ void obd_ii_cat_efficiency_eval(void)
   if ((COD_base.COD[0] >> 0xd & 7) == 1) {
     _can_o2_switch_threshold =
          lookup_2D_uint8_fixed
-                   (8,(char)(maf_flow_1 / 100),CAL_obd_ii_P0420_precat_switch_target_ips_X_maf_flow)
-    ;
+                   (8,(char)(obd_ii_maf_flow / 100),
+                    CAL_obd_ii_P0420_precat_switch_target_ips_X_maf_flow);
   }
   else {
     _can_o2_switch_threshold =
          lookup_2D_uint8_fixed
-                   (8,(char)(maf_flow_1 / 100),
+                   (8,(char)(obd_ii_maf_flow / 100),
                     CAL_obd_ii_P0420_precat_switch_target_manual_X_maf_flow);
   }
   cat_monitor_o2_switch_thresh = (ushort)((int)(_can_o2_switch_threshold & 0xff) >> 1);
   if (obd_dyno_mode_active == false) {
     cat_monitor_o2_switch_thresh = (ushort)(_can_o2_switch_threshold & 0xff);
   }
-  uVar4 = lookup_2D_uint8_fixed(8,(char)(maf_flow_1 / 100),LEA_cat_o2_accum_b1_precat_X_flow);
+  uVar4 = lookup_2D_uint8_fixed(8,(char)(obd_ii_maf_flow / 100),LEA_cat_o2_accum_b1_precat_X_flow);
   obd_ii_o2_precat_sw_bank1 = uVar4 & 0xff;
-  uVar4 = lookup_2D_uint8_fixed(8,(char)(maf_flow_1 / 100),LEA_cat_o2_accum_b1_postcat_X_flow);
+  uVar4 = lookup_2D_uint8_fixed(8,(char)(obd_ii_maf_flow / 100),LEA_cat_o2_accum_b1_postcat_X_flow);
   obd_ii_o2_postcat_sw_bank1 = uVar4 & 0xff;
-  uVar4 = lookup_2D_uint8_fixed(8,(char)(maf_flow_1 / 100),LEA_cat_o2_accum_b2_precat_X_flow);
+  uVar4 = lookup_2D_uint8_fixed(8,(char)(obd_ii_maf_flow / 100),LEA_cat_o2_accum_b2_precat_X_flow);
   obd_ii_o2_precat_sw_bank2 = uVar4 & 0xff;
-  uVar4 = lookup_2D_uint8_fixed(8,(char)(maf_flow_1 / 100),LEA_cat_o2_accum_b2_postcat_X_flow);
+  uVar4 = lookup_2D_uint8_fixed(8,(char)(obd_ii_maf_flow / 100),LEA_cat_o2_accum_b2_postcat_X_flow);
   DAT_40001a5c = uVar4 & 0xff;
   DAT_40001a44 = LEA_cat_o2_accum_b1_precat_X_flow;
   DAT_40001a48 = LEA_cat_o2_accum_b1_postcat_X_flow;
@@ -24516,8 +24517,9 @@ void obd_ii_cat_efficiency_eval(void)
            (coolant_temp <= CAL_obd_ii_cat_monitor_ect_min)) || ((cl_status_bank1 & 2) == 0)) ||
          ((car_speed_u8 < CAL_obd_ii_P0420_car_speed_min ||
           (CAL_obd_ii_P0420_car_speed_max <= car_speed_u8)))) ||
-        (maf_flow_1 <= CAL_obd_ii_P0420_maf_min)) ||
-       (((CAL_obd_ii_P0420_maf_max <= maf_flow_1 || (DAT_40001a3e != 0)) || (DAT_40001a40 != 0)))) {
+        (obd_ii_maf_flow <= CAL_obd_ii_P0420_maf_min)) ||
+       (((CAL_obd_ii_P0420_maf_max <= obd_ii_maf_flow || (DAT_40001a3e != 0)) || (DAT_40001a40 != 0)
+        ))) {
       DAT_40001a62 = DAT_40001a62 & 0xffbc;
       LEA_obd_ii_P0420_flags = bVar1;
     }
@@ -24527,8 +24529,8 @@ void obd_ii_cat_efficiency_eval(void)
         if (obd_ii_o2_precat_sw_bank1 < cat_monitor_o2_switch_thresh) {
           uVar4 = DAT_40001a62 | 0x43;
           for (sVar5 = 0;
-              ((uint)LEA_cat_o2_accum_b1_precat_X_flow[sVar5] < maf_flow_1 / 100 && (sVar5 < 7));
-              sVar5 = sVar5 + 1) {
+              ((uint)LEA_cat_o2_accum_b1_precat_X_flow[sVar5] < obd_ii_maf_flow / 100 && (sVar5 < 7)
+              ); sVar5 = sVar5 + 1) {
           }
           if ((short)CAL_obd_ii_cat_precat_o2_rich_thresh < (short)obd_ii_o2_sensor1_voltage) {
             if (((DAT_40001a62 & 4) != 0) ||
@@ -24574,8 +24576,8 @@ void obd_ii_cat_efficiency_eval(void)
         else {
           DAT_40001a62 = DAT_40001a62 & 0xffbf | 3;
           for (sVar5 = 0;
-              ((uint)LEA_cat_o2_accum_b1_precat_X_flow[sVar5] < maf_flow_1 / 100 && (sVar5 < 7));
-              sVar5 = sVar5 + 1) {
+              ((uint)LEA_cat_o2_accum_b1_precat_X_flow[sVar5] < obd_ii_maf_flow / 100 && (sVar5 < 7)
+              ); sVar5 = sVar5 + 1) {
           }
           LEA_obd_ii_cat_b1_flow_bins_seen =
                LEA_obd_ii_cat_b1_flow_bins_seen | (byte)(1 << ((int)sVar5 & 0x3fU));
@@ -24623,8 +24625,9 @@ void obd_ii_cat_efficiency_eval(void)
           ((cl_status_bank2 & 2) == 0)) ||
          ((car_speed_u8 < CAL_obd_ii_P0420_car_speed_min ||
           ((CAL_obd_ii_P0420_car_speed_max <= car_speed_u8 ||
-           (maf_flow_1 <= CAL_obd_ii_P0420_maf_min)))))))) ||
-       ((CAL_obd_ii_P0420_maf_max <= maf_flow_1 || ((DAT_40001a3e != 0 || (DAT_40001a40 != 0)))))) {
+           (obd_ii_maf_flow <= CAL_obd_ii_P0420_maf_min)))))))) ||
+       ((CAL_obd_ii_P0420_maf_max <= obd_ii_maf_flow || ((DAT_40001a3e != 0 || (DAT_40001a40 != 0)))
+        ))) {
       DAT_40001a62 = DAT_40001a62 & 0xffbc;
       LEA_obd_ii_P0430_flags = bVar1;
     }
@@ -24632,7 +24635,7 @@ void obd_ii_cat_efficiency_eval(void)
       if (obd_ii_o2_precat_sw_bank2 < cat_monitor_o2_switch_thresh) {
         uVar4 = DAT_40001a60 | 0x43;
         for (sVar5 = 0;
-            ((uint)LEA_cat_o2_accum_b2_precat_X_flow[sVar5] < maf_flow_1 / 100 && (sVar5 < 7));
+            ((uint)LEA_cat_o2_accum_b2_precat_X_flow[sVar5] < obd_ii_maf_flow / 100 && (sVar5 < 7));
             sVar5 = sVar5 + 1) {
         }
         if ((short)CAL_obd_ii_cat_precat_o2_rich_thresh < (short)obd_ii_o2_sensor5_voltage) {
@@ -24676,7 +24679,7 @@ void obd_ii_cat_efficiency_eval(void)
       }
       else {
         for (sVar5 = 0;
-            ((uint)LEA_cat_o2_accum_b2_precat_X_flow[sVar5] < maf_flow_1 / 100 && (sVar5 < 7));
+            ((uint)LEA_cat_o2_accum_b2_precat_X_flow[sVar5] < obd_ii_maf_flow / 100 && (sVar5 < 7));
             sVar5 = sVar5 + 1) {
         }
         LEA_obd_ii_cat_b2_flow_bins_seen =
@@ -25647,7 +25650,7 @@ void obd_ii_monitor_fail_transition
           if (LEA_obd_ii_simcond_dtc[i] == 0) {
             LEA_obd_ii_simcond_dtc[i] = dtc;
             LEA_obd_ii_simcond_load[i] = obd_ii_calc_engine_load;
-            LEA_obd_ii_simcond_maf_flow[i] = maf_flow_1;
+            LEA_obd_ii_simcond_maf_flow[i] = obd_ii_maf_flow;
             LEA_obd_ii_simcond_rpm[i] = obd_ii_engine_speed;
             LEA_obd_ii_simcond_warm[i] = obd_warmup_ready;
             LEA_obd_ii_simcond_drive_cycle[i] = LEA_obd_ii_drive_cycle_count;
@@ -25695,7 +25698,7 @@ void obd_ii_monitor_fail_transition
           if (LEA_obd_ii_simcond_dtc[i] == 0) {
             LEA_obd_ii_simcond_dtc[i] = dtc;
             LEA_obd_ii_simcond_load[i] = obd_ii_calc_engine_load;
-            LEA_obd_ii_simcond_maf_flow[i] = maf_flow_1;
+            LEA_obd_ii_simcond_maf_flow[i] = obd_ii_maf_flow;
             LEA_obd_ii_simcond_rpm[i] = obd_ii_engine_speed;
             LEA_obd_ii_simcond_warm[i] = obd_warmup_ready;
             LEA_obd_ii_simcond_drive_cycle[i] = LEA_obd_ii_drive_cycle_count;
@@ -25763,7 +25766,7 @@ void obd_ii_monitor_fail_transition
         if (LEA_obd_ii_simcond_dtc[i] == 0) {
           LEA_obd_ii_simcond_dtc[i] = dtc;
           LEA_obd_ii_simcond_load[i] = obd_ii_calc_engine_load;
-          LEA_obd_ii_simcond_maf_flow[i] = maf_flow_1;
+          LEA_obd_ii_simcond_maf_flow[i] = obd_ii_maf_flow;
           LEA_obd_ii_simcond_rpm[i] = obd_ii_engine_speed;
           LEA_obd_ii_simcond_warm[i] = obd_warmup_ready;
           LEA_obd_ii_simcond_drive_cycle[i] = LEA_obd_ii_drive_cycle_count;
@@ -25847,7 +25850,7 @@ void obd_ii_set_ff____(ushort param_1,short param_2)
 {
   LEA_obd_ii_ff2_dtc_and_type = param_2 << 3 | param_1 & 7;
   LEA_obd_ii_ff2_engine_speed = obd_ii_engine_speed;
-  LEA_obd_ii_ff2_maf_flow = maf_flow_1;
+  LEA_obd_ii_ff2_maf_flow = obd_ii_maf_flow;
   LEA_obd_ii_ff2_car_speed = car_speed_u8;
   LEA_obd_ii_ff2_stft_bank1 = stft_bank1;
   LEA_obd_ii_ff2_stft_bank2 = stft_bank2;
@@ -25886,7 +25889,7 @@ void obd_ii_capture_freeze_frame(void)
        (char)((int)obd_ii_ign_adv_per_cylinder[0] - ((int)obd_ii_ign_adv_per_cylinder[0] >> 0x1f) >>
              1) + 0x80;
   LEA_obd_FF_iat = (u8_temp__40c)((uint)obd_ii_iat * 0xa0 >> 8);
-  LEA_obd_FF_maf_flow = maf_flow_1;
+  LEA_obd_FF_maf_flow = obd_ii_maf_flow;
   LEA_obd_FF_tps_a = (uint8_t)((int)(uint)sensor_tps_track_a_voltage >> 2);
   LEA_obd_FF_runtime_since_start = (u16_time_s)((ulonglong)runtime_since_start / 200);
   LEA_obd_FF_commanded_evap_purge = (uint8_t)obd_ii_commanded_evap_purge;
@@ -27940,55 +27943,55 @@ void o2_fuel_learn_100ms(void)
                     // Condition (tested in ts C or D
                     // ltft_bankN set to: 0 (forced)
                     // Cell adapting here: no
-  if (maf_flow_1 < CAL_inj_fuel_learn_offset_maf_max) {
+  if (obd_ii_maf_flow < CAL_inj_fuel_learn_offset_maf_max) {
     fuel_learning_zone = '\x01';
     ltft_bank2 = 0;
     ltft_bank1 = 0;
   }
-  else if ((maf_flow_1 < CAL_inj_fuel_learn_zone_2_maf_min) &&
-          (CAL_inj_fuel_learn_offset_maf_max <= maf_flow_1)) {
+  else if ((obd_ii_maf_flow < CAL_inj_fuel_learn_zone_2_maf_min) &&
+          (CAL_inj_fuel_learn_offset_maf_max <= obd_ii_maf_flow)) {
     fuel_learning_zone = '\x06';
     uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank1 ^ 0x80) * 500;
     ltft_bank1 = (i16_percent_1_10)
                  ((int)((((int)uVar3 >> 7) + (uint)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) *
-                       ((uint)maf_flow_1 - (uint)CAL_inj_fuel_learn_offset_maf_max)) /
+                       ((uint)obd_ii_maf_flow - (uint)CAL_inj_fuel_learn_offset_maf_max)) /
                  (int)((uint)CAL_inj_fuel_learn_zone_2_maf_min -
                       (uint)CAL_inj_fuel_learn_offset_maf_max));
     uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank2 ^ 0x80) * 500;
     ltft_bank2 = (i16_percent_1_10)
                  ((int)((((int)uVar3 >> 7) + (uint)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) *
-                       ((uint)maf_flow_1 - (uint)CAL_inj_fuel_learn_offset_maf_max)) /
+                       ((uint)obd_ii_maf_flow - (uint)CAL_inj_fuel_learn_offset_maf_max)) /
                  (int)((uint)CAL_inj_fuel_learn_zone_2_maf_min -
                       (uint)CAL_inj_fuel_learn_offset_maf_max));
   }
-  else if (maf_flow_1 < CAL_inj_fuel_learn_zone_2_maf_max) {
+  else if (obd_ii_maf_flow < CAL_inj_fuel_learn_zone_2_maf_max) {
     fuel_learning_zone = '\x02';
     uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank1 ^ 0x80) * 500;
     ltft_bank1 = (short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0);
     uVar3 = (char)(LEA_inj_fuel_learn_zone_2_bank2 ^ 0x80) * 500;
     ltft_bank2 = (short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0);
   }
-  else if ((CAL_inj_fuel_learn_zone_2_maf_max < maf_flow_1) &&
-          (maf_flow_1 < CAL_inj_fuel_learn_zone_3_maf_min)) {
+  else if ((CAL_inj_fuel_learn_zone_2_maf_max < obd_ii_maf_flow) &&
+          (obd_ii_maf_flow < CAL_inj_fuel_learn_zone_3_maf_min)) {
     fuel_learning_zone = '\x04';
     uVar3 = (char)(LEA_inj_fuel_learn_zone_3_bank1 ^ 0x80) * 500;
     uVar2 = (char)(LEA_inj_fuel_learn_zone_2_bank1 ^ 0x80) * 500;
     ltft_bank1 = (short)((int)((((int)uVar3 >> 7) + (uint)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) *
-                              ((uint)maf_flow_1 - (uint)CAL_inj_fuel_learn_zone_2_maf_max)) /
+                              ((uint)obd_ii_maf_flow - (uint)CAL_inj_fuel_learn_zone_2_maf_max)) /
                         (int)((uint)CAL_inj_fuel_learn_zone_3_maf_min -
                              (uint)CAL_inj_fuel_learn_zone_2_maf_max)) +
                  (short)((int)((((int)uVar2 >> 7) + (uint)((int)uVar2 < 0 && (uVar2 & 0x7f) != 0)) *
-                              ((uint)CAL_inj_fuel_learn_zone_3_maf_min - (uint)maf_flow_1)) /
+                              ((uint)CAL_inj_fuel_learn_zone_3_maf_min - (uint)obd_ii_maf_flow)) /
                         (int)((uint)CAL_inj_fuel_learn_zone_3_maf_min -
                              (uint)CAL_inj_fuel_learn_zone_2_maf_max));
     uVar3 = (char)(LEA_inj_fuel_learn_zone_3_bank2 ^ 0x80) * 500;
     uVar2 = (char)(LEA_inj_fuel_learn_zone_2_bank2 ^ 0x80) * 500;
     ltft_bank2 = (short)((int)((((int)uVar3 >> 7) + (uint)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0)) *
-                              ((uint)maf_flow_1 - (uint)CAL_inj_fuel_learn_zone_2_maf_max)) /
+                              ((uint)obd_ii_maf_flow - (uint)CAL_inj_fuel_learn_zone_2_maf_max)) /
                         (int)((uint)CAL_inj_fuel_learn_zone_3_maf_min -
                              (uint)CAL_inj_fuel_learn_zone_2_maf_max)) +
                  (short)((int)((((int)uVar2 >> 7) + (uint)((int)uVar2 < 0 && (uVar2 & 0x7f) != 0)) *
-                              ((uint)CAL_inj_fuel_learn_zone_3_maf_min - (uint)maf_flow_1)) /
+                              ((uint)CAL_inj_fuel_learn_zone_3_maf_min - (uint)obd_ii_maf_flow)) /
                         (int)((uint)CAL_inj_fuel_learn_zone_3_maf_min -
                              (uint)CAL_inj_fuel_learn_zone_2_maf_max));
   }
@@ -28013,7 +28016,7 @@ void o2_fuel_learn_100ms(void)
       ltft_bank2 = (short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0);
     }
   }
-  else if (CAL_inj_fuel_learn_zone_3_maf_min < maf_flow_1) {
+  else if (CAL_inj_fuel_learn_zone_3_maf_min < obd_ii_maf_flow) {
     fuel_learning_zone = '\x03';
     uVar3 = (char)(LEA_inj_fuel_learn_zone_3_bank1 ^ 0x80) * 500;
     ltft_bank1 = (short)((int)uVar3 >> 7) + (ushort)((int)uVar3 < 0 && (uVar3 & 0x7f) != 0);
@@ -28045,7 +28048,7 @@ void o2_fuel_learn_100ms(void)
       DAT_40001b60 = DAT_40001b60 + 0xff;
       if (bVar1) {
         DAT_40001b60 = CAL_inj_fuel_learn_step_period;
-        if ((maf_flow_1 < CAL_inj_fuel_learn_offset_maf_max) &&
+        if ((obd_ii_maf_flow < CAL_inj_fuel_learn_offset_maf_max) &&
            (engine_speed_16bit < CAL_inj_fuel_learn_offset_rpm_max)) {
           uVar4 = cl_state_flags_bank1 & 0xcfff | 0xc10;
           if (stft_filtered_bank1 < (short)(CAL_inj_fuel_learn_stft_lean_limit ^ 0x8000U)) {
@@ -28082,8 +28085,8 @@ void o2_fuel_learn_100ms(void)
                  LEA_inj_offset_learn_idle_bank1 + (ushort)CAL_inj_fuel_learn_zone_1_offset_step;
           }
         }
-        else if ((maf_flow_1 < CAL_inj_fuel_learn_zone_2_maf_max) &&
-                (((CAL_inj_fuel_learn_zone_2_maf_min < maf_flow_1 &&
+        else if ((obd_ii_maf_flow < CAL_inj_fuel_learn_zone_2_maf_max) &&
+                (((CAL_inj_fuel_learn_zone_2_maf_min < obd_ii_maf_flow &&
                   ((int)(uint)CAL_inj_fuel_learn_zone_2_load_min < (int)load_mass_per_stroke_raw))
                  && ((int)load_mass_per_stroke_raw < (int)(uint)CAL_inj_fuel_learn_zone_2_load_max))
                 )) {
@@ -28098,7 +28101,7 @@ void o2_fuel_learn_100ms(void)
             LEA_inj_fuel_learn_zone_2_bank1 = LEA_inj_fuel_learn_zone_2_bank1 + '\x01';
           }
         }
-        else if ((CAL_inj_fuel_learn_zone_3_maf_min < maf_flow_1) &&
+        else if ((CAL_inj_fuel_learn_zone_3_maf_min < obd_ii_maf_flow) &&
                 ((int)(uint)CAL_inj_fuel_learn_zone_3_load_min < (int)load_mass_per_stroke_raw)) {
           uVar4 = cl_state_flags_bank1 & 0xe7ff | 0x2410;
           if (stft_filtered_bank1 < (short)(CAL_inj_fuel_learn_stft_lean_limit ^ 0x8000U)) {
@@ -28129,7 +28132,7 @@ void o2_fuel_learn_100ms(void)
       DAT_40001b61 = DAT_40001b61 + 0xff;
       if (bVar1) {
         DAT_40001b61 = CAL_inj_fuel_learn_step_period;
-        if ((maf_flow_1 < CAL_inj_fuel_learn_offset_maf_max) &&
+        if ((obd_ii_maf_flow < CAL_inj_fuel_learn_offset_maf_max) &&
            (engine_speed_16bit < CAL_inj_fuel_learn_offset_rpm_max)) {
           uVar4 = cl_state_flags_bank2 & 0xcfff | 0xc10;
           if (stft_filtered_bank2 < (short)(CAL_inj_fuel_learn_stft_lean_limit ^ 0x8000U)) {
@@ -28166,8 +28169,8 @@ void o2_fuel_learn_100ms(void)
                  LEA_inj_offset_learn_idle_bank2 + (ushort)CAL_inj_fuel_learn_zone_1_offset_step;
           }
         }
-        else if ((maf_flow_1 < CAL_inj_fuel_learn_zone_2_maf_max) &&
-                (((CAL_inj_fuel_learn_zone_2_maf_min < maf_flow_1 &&
+        else if ((obd_ii_maf_flow < CAL_inj_fuel_learn_zone_2_maf_max) &&
+                (((CAL_inj_fuel_learn_zone_2_maf_min < obd_ii_maf_flow &&
                   ((int)(uint)CAL_inj_fuel_learn_zone_2_load_min < (int)load_mass_per_stroke_raw))
                  && ((int)load_mass_per_stroke_raw < (int)(uint)CAL_inj_fuel_learn_zone_2_load_max))
                 )) {
@@ -28182,7 +28185,7 @@ void o2_fuel_learn_100ms(void)
             LEA_inj_fuel_learn_zone_2_bank2 = LEA_inj_fuel_learn_zone_2_bank2 + '\x01';
           }
         }
-        else if ((CAL_inj_fuel_learn_zone_3_maf_min < maf_flow_1) &&
+        else if ((CAL_inj_fuel_learn_zone_3_maf_min < obd_ii_maf_flow) &&
                 ((int)(uint)CAL_inj_fuel_learn_zone_3_load_min < (int)load_mass_per_stroke_raw)) {
           uVar4 = cl_state_flags_bank2 & 0xe7ff | 0x2410;
           if (stft_filtered_bank2 < (short)(CAL_inj_fuel_learn_stft_lean_limit ^ 0x8000U)) {
@@ -28505,8 +28508,8 @@ void obd_ii_evaluate_fuel_trim_monitors(void)
            ((engine_speed_3 < CAL_obd_ii_P219A_rpm_max &&
             (CAL_obd_ii_P219A_coolant_min < coolant_temp)))))) &&
          (((DAT_40001b7e == 0 &&
-           (((CAL_obd_ii_P219A_maf_min < maf_flow_1 && (maf_flow_1 < CAL_obd_ii_P219A_maf_max)) &&
-            ((cl_status_bank1 & 2) != 0)))) &&
+           (((CAL_obd_ii_P219A_maf_min < obd_ii_maf_flow &&
+             (obd_ii_maf_flow < CAL_obd_ii_P219A_maf_max)) && ((cl_status_bank1 & 2) != 0)))) &&
           ((((cl_state_flags_bank1 & 1) != 0 && ((DAT_40001b9f & 4) == 0)) &&
            ((DAT_40001b9f & 8) == 0)))))) {
         DAT_40001b9f = DAT_40001b9f | 1;
@@ -28556,8 +28559,8 @@ void obd_ii_evaluate_fuel_trim_monitors(void)
            ((CAL_obd_ii_P219A_rpm_min < engine_speed_3 &&
             ((engine_speed_3 < CAL_obd_ii_P219A_rpm_max &&
              (CAL_obd_ii_P219A_coolant_min < coolant_temp)))))) && (DAT_40001b7e == 0)) &&
-         (((((CAL_obd_ii_P219A_maf_min < maf_flow_1 && (maf_flow_1 < CAL_obd_ii_P219A_maf_max)) &&
-            ((cl_status_bank2 & 2) != 0)) &&
+         (((((CAL_obd_ii_P219A_maf_min < obd_ii_maf_flow &&
+             (obd_ii_maf_flow < CAL_obd_ii_P219A_maf_max)) && ((cl_status_bank2 & 2) != 0)) &&
            (((cl_state_flags_bank2 & 1) != 0 && ((DAT_40001b9e & 4) == 0)))) &&
           ((DAT_40001b9e & 8) == 0)))) {
         DAT_40001b9e = DAT_40001b9e | 1;
@@ -35202,8 +35205,8 @@ void obd_ii_o2_slow_response_monitor(void)
        ((engine_speed_3 < CAL_engine_speed_3_threshold_3 &&
         ((((((CAL_obd_ii_o2_slow_response_runtime_limit_unknown < runtime_since_start &&
              (CAL_obd_ii_P0133_min_coolant_temp < coolant_temp)) && (DAT_40001da2 == '\0')) &&
-           ((DAT_40001ddc == 0 && (CAL_obd_ii_o2_slow_response_maf_limit_unknown2 < maf_flow_1))))
-          && (maf_flow_1 < CAL_obd_ii_o2_slow_response_maf_limit_unknown)) &&
+           ((DAT_40001ddc == 0 && (CAL_obd_ii_o2_slow_response_maf_limit_unknown2 < obd_ii_maf_flow)
+            ))) && (obd_ii_maf_flow < CAL_obd_ii_o2_slow_response_maf_limit_unknown)) &&
          (((cl_status_bank1 & 2) != 0 && ((cl_state_flags_bank1 & 1) != 0)))))))) {
       DAT_40001e20 = DAT_40001e20 | 0x10;
     }
@@ -35324,9 +35327,9 @@ void obd_ii_o2_slow_response_monitor(void)
         ((CAL_obd_ii_o2_slow_response_runtime_limit_unknown < runtime_since_start &&
          (CAL_obd_ii_P0133_min_coolant_temp < coolant_temp)))) &&
        (((DAT_40001da2 == '\0' &&
-         ((DAT_40001ddc == 0 && (CAL_obd_ii_o2_slow_response_maf_limit_unknown2 < maf_flow_1)))) &&
-        ((maf_flow_1 < CAL_obd_ii_o2_slow_response_maf_limit_unknown &&
-         (((cl_status_bank2 & 2) != 0 && ((cl_state_flags_bank2 & 1) != 0)))))))) {
+         ((DAT_40001ddc == 0 && (CAL_obd_ii_o2_slow_response_maf_limit_unknown2 < obd_ii_maf_flow)))
+         ) && ((obd_ii_maf_flow < CAL_obd_ii_o2_slow_response_maf_limit_unknown &&
+               (((cl_status_bank2 & 2) != 0 && ((cl_state_flags_bank2 & 1) != 0)))))))) {
       DAT_40001e1e = DAT_40001e1e | 0x10;
     }
     else {
@@ -35713,7 +35716,7 @@ void obd_ii_cat_check_200hz(void)
   if ((DAT_40001e1c & 1) != 0) {
     if ((DAT_40001e1c & 0xa0) == 0) {
       if ((CAL_o2_threshold_precat.rich < obd_ii_o2_sensor1_voltage) &&
-         ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < maf_flow_1)) {
+         ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < obd_ii_maf_flow)) {
         if (DAT_40001df4 == 0) {
           DAT_40001e1c = DAT_40001e1c | 0x20;
           DAT_40001df4 = CAL_cat_check_unknown4;
@@ -35751,7 +35754,7 @@ void obd_ii_cat_check_200hz(void)
       if (DAT_40001def == '\0') {
         if (((obd_ii_o2_sensor2_voltage <= CAL_o2_threshold_postcat.lean) &&
             (CAL_o2_threshold_precat.rich <= obd_ii_o2_sensor1_voltage)) &&
-           ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < maf_flow_1)) {
+           ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < obd_ii_maf_flow)) {
           DAT_40001def = '\x01';
           DAT_40001e18 = 0;
           DAT_40001db6 = 0;
@@ -35759,7 +35762,7 @@ void obd_ii_cat_check_200hz(void)
       }
       else if (DAT_40001def == '\x01') {
         if ((obd_ii_o2_sensor1_voltage < CAL_o2_threshold_precat.rich) ||
-           (maf_flow_1 < (ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32))) {
+           (obd_ii_maf_flow < (ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32))) {
           DAT_40001def = '\0';
         }
         if (CAL_o2_threshold_postcat.lean < obd_ii_o2_sensor2_voltage) {
@@ -35890,7 +35893,7 @@ void obd_ii_cat_check_200hz(void)
   if ((DAT_40001e1a & 1) != 0) {
     if ((DAT_40001e1a & 0xa0) == 0) {
       if ((CAL_o2_threshold_precat.rich < obd_ii_o2_sensor5_voltage) &&
-         ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < maf_flow_1)) {
+         ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < obd_ii_maf_flow)) {
         if (DAT_40001df2 == 0) {
           DAT_40001e1a = DAT_40001e1a | 0x20;
           DAT_40001df2 = CAL_cat_check_unknown4;
@@ -35928,7 +35931,7 @@ void obd_ii_cat_check_200hz(void)
       if (DAT_40001dee == '\0') {
         if (((obd_ii_o2_sensor6_voltage <= CAL_o2_threshold_postcat.lean) &&
             (CAL_o2_threshold_precat.rich <= obd_ii_o2_sensor5_voltage)) &&
-           ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < maf_flow_1)) {
+           ((ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32) < obd_ii_maf_flow)) {
           DAT_40001dee = '\x01';
           DAT_40001e16 = 0;
           DAT_40001db8 = 0;
@@ -35936,7 +35939,7 @@ void obd_ii_cat_check_200hz(void)
       }
       else if (DAT_40001dee == '\x01') {
         if ((obd_ii_o2_sensor5_voltage < CAL_o2_threshold_precat.rich) ||
-           (maf_flow_1 < (ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32))) {
+           (obd_ii_maf_flow < (ushort)((ushort)CAL_obd_ii_cat_monitor_maf_min * 0x32))) {
           DAT_40001dee = '\0';
         }
         if (CAL_o2_threshold_postcat.lean < obd_ii_o2_sensor6_voltage) {
@@ -36159,7 +36162,7 @@ void obd_ii_o2_switching_counter
              && (*param_5 != 0xff)) {
             *param_5 = *param_5 + 1;
             bVar2 = lookup_2D_uint8_interpolated
-                              (8,(uint8_t)(maf_flow_1 / 100),CAL_obd_ii_o2_rich_time_baseline,
+                              (8,(uint8_t)(obd_ii_maf_flow / 100),CAL_obd_ii_o2_rich_time_baseline,
                                CAL_obd_ii_o2_rich_time_baseline_X_maf);
             if ((ushort)bVar2 < *param_8) {
               uVar3 = (uint)*param_8 - (uint)bVar2 & 0xffff;
@@ -36187,7 +36190,7 @@ void obd_ii_o2_switching_counter
              && (*param_6 != 0xff)) {
             *param_6 = *param_6 + 1;
             bVar2 = lookup_2D_uint8_interpolated
-                              (8,(uint8_t)(maf_flow_1 / 100),CAL_obd_ii_o2_lean_time_baseline,
+                              (8,(uint8_t)(obd_ii_maf_flow / 100),CAL_obd_ii_o2_lean_time_baseline,
                                CAL_obd_ii_o2_lean_time_baseline_X_maf);
             if ((ushort)bVar2 < *param_9) {
               uVar3 = (uint)*param_9 - (uint)bVar2 & 0xffff;
@@ -39034,7 +39037,7 @@ void evap(void)
   if ((evap_purge_conditioning_timer == '\0') ||
      (((evap_purge_flags & 8) != 0 && (3 < obd_ii_system_leak_status)))) {
     evap_purge_ramp_up_step =
-         (ushort)(((ulonglong)maf_flow_1 * 0xe1) /
+         (ushort)(((ulonglong)obd_ii_maf_flow * 0xe1) /
                  ((ulonglong)obd_ii_evap_vapor_concentration * 2 + 0x2ee));
     if (evap_purge_ramp_up_step < CAL_evap_purge_duty_ramp_up_min) {
       evap_purge_ramp_up_step = (ushort)CAL_evap_purge_duty_ramp_up_min;
@@ -40868,7 +40871,7 @@ void obd_ii_monitor_completion_update(void)
     }
   }
   if (((CAL_obd_ii_P0102 & 7) != 0) && (engine_is_running != false)) {
-    if (sensor_adc_maf1 < CAL_obd_ii_monitor_debounce_cycles) {
+    if (sensor_adc_maf < CAL_obd_ii_monitor_debounce_cycles) {
       DAT_40002022 = DAT_40002022 + 1;
       if ((((short)DAT_40002010 <= DAT_40002022) &&
           (DAT_40002022 = 0, obd_ii_P0102_debounce_counter != '\0')) &&
@@ -40889,7 +40892,7 @@ void obd_ii_monitor_completion_update(void)
   }
   if ((((CAL_obd_ii_P0103 & 7) != 0) && (engine_is_running != false)) &&
      ((engine_speed_16bit < CAL_obd_ii_rpm_unknown1 || (tps_8bit < CAL_obd_ii_tps_unknown1)))) {
-    if (CAL_obd_ii_adc_maf_unknown1 < sensor_adc_maf1) {
+    if (CAL_obd_ii_adc_maf_unknown1 < sensor_adc_maf) {
       DAT_40002026 = DAT_40002026 + 1;
       if ((((short)DAT_40002010 <= DAT_40002026) && (DAT_40002026 = 0, DAT_40002024 != 0)) &&
          (DAT_40002024 = DAT_40002024 - 1, DAT_40002024 == 0)) {
@@ -40918,7 +40921,7 @@ void obd_ii_monitor_completion_update(void)
         (obd_ii_P0113_debounce_counter != '\0')))))))) {
     _obd_p0106_intake_pressure_drop =
          lookup_2D_uint8_interpolated
-                   (8,(uint8_t)(maf_flow_1 / 200),CAL_obd_ii_P0106_intake_pressure_drop,
+                   (8,(uint8_t)(obd_ii_maf_flow / 200),CAL_obd_ii_P0106_intake_pressure_drop,
                     CAL_obd_ii_P0106_intake_pressure_drop_X_maf_flow);
     if (((CAL_obd_ii_P0106_highload_rpm_window[0] < engine_speed_3) &&
         (engine_speed_3 < CAL_obd_ii_P0106_highload_rpm_window[1])) &&
@@ -42016,12 +42019,12 @@ void obd_ii_iat_check(void)
       DAT_40002094 = (ushort)CAL_obd_ii_P0111_maf_debounce_time * 0x14;
       obd_ii_P0111_high_airflow_timer = (ushort)CAL_obd_ii_P0111_high_airflow_time * 200;
       DAT_40002098 = (ushort)CAL_obd_ii_P0111_airflow_stage_time * 0x14;
-      if ((uint)CAL_obd_ii_P0111_maf_high_band < maf_flow_1 / 0x14) {
+      if ((uint)CAL_obd_ii_P0111_maf_high_band < obd_ii_maf_flow / 0x14) {
         obd_ii_P0111_stage = '\x01';
       }
     }
     else if (obd_ii_P0111_stage == '\x01') {
-      if ((uint)CAL_obd_ii_P0111_maf_high_band < maf_flow_1 / 0x14) {
+      if ((uint)CAL_obd_ii_P0111_maf_high_band < obd_ii_maf_flow / 0x14) {
         sVar2 = obd_ii_P0111_high_airflow_timer + -1;
         bVar1 = obd_ii_P0111_high_airflow_timer == 0;
         obd_ii_P0111_high_airflow_timer = sVar2;
@@ -42040,8 +42043,8 @@ void obd_ii_iat_check(void)
       }
     }
     else if (obd_ii_P0111_stage == '\x02') {
-      if (maf_flow_1 / 0x14 <= (uint)CAL_obd_ii_P0111_maf_high_band) {
-        if (maf_flow_1 / 0x14 < (uint)CAL_obd_ii_P0111_maf_low_band) {
+      if (obd_ii_maf_flow / 0x14 <= (uint)CAL_obd_ii_P0111_maf_high_band) {
+        if (obd_ii_maf_flow / 0x14 < (uint)CAL_obd_ii_P0111_maf_low_band) {
           obd_ii_P0111_stage = '\x03';
         }
         else {
@@ -42062,7 +42065,7 @@ void obd_ii_iat_check(void)
       }
       DAT_40002098 = sVar2;
       if ((uint)CAL_obd_ii_P0111_maf_low_band + (uint)CAL_obd_ii_P0111_maf_low_band_hysteresis <
-          maf_flow_1 / 0x14) {
+          obd_ii_maf_flow / 0x14) {
         obd_ii_P0111_stage = '\0';
       }
     }
@@ -50415,9 +50418,9 @@ void obd_ii_mode01_processing(void)
                     // MAF rate (g/s)
       obd_resp[resp_len] = obd_req[i & 0xff];
       bVar1 = resp_len + 2;
-      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(maf_flow_1 >> 8);
+      obd_resp[(byte)(resp_len + 1)] = (uint8_t)(obd_ii_maf_flow >> 8);
       resp_len = resp_len + 3;
-      obd_resp[bVar1] = (uint8_t)maf_flow_1;
+      obd_resp[bVar1] = (uint8_t)obd_ii_maf_flow;
       break;
     case 0x11:
                     // TPS (%)
@@ -51948,9 +51951,9 @@ void cruise_control_200hz(void)
            (longlong)(int)(uint)car_speed_x100 & 0xffffffffU) / 0xff);
     if ((cruise_status & 2) != 0) {
       if (cruise_airflow_base == 0xffff) {
-        cruise_airflow_cmd = maf_flow_1;
-        cruise_airflow_base = maf_flow_1;
-        cruise_airflow_base_at_engage = maf_flow_1;
+        cruise_airflow_cmd = obd_ii_maf_flow;
+        cruise_airflow_base = obd_ii_maf_flow;
+        cruise_airflow_base_at_engage = obd_ii_maf_flow;
         cruise_status = cruise_status | 0x200000;
       }
       if (((cruise_status & 0x100000) != 0) && ((cruise_status & 0x200000) != 0)) {
@@ -55455,22 +55458,22 @@ void revlimit_200hz(void)
                        (7,car_gear_current,CAL_revlimit_maf_max_by_gear,
                         CAL_revlimit_maf_max_by_gear_X_gear);
         if ((revlimit_state_flags & 0x800) == 0) {
-          if ((ushort)((ushort)rev_limit_max_maf_by_gear * 200) < maf_flow_1) {
+          if ((ushort)((ushort)rev_limit_max_maf_by_gear * 200) < obd_ii_maf_flow) {
             revlimit_flow_setpoint = (ushort)rev_limit_max_maf_by_gear * 200;
             revlimit_flow_base = revlimit_flow_setpoint;
           }
           else {
-            revlimit_flow_setpoint = maf_flow_1;
+            revlimit_flow_setpoint = obd_ii_maf_flow;
             revlimit_flow_base = revlimit_flow_setpoint;
           }
         }
-        else if ((ushort)((ushort)rev_limit_max_maf_by_gear * 200) < maf_flow_1) {
+        else if ((ushort)((ushort)rev_limit_max_maf_by_gear * 200) < obd_ii_maf_flow) {
           revlimit_flow_base = (ushort)rev_limit_max_maf_by_gear * 200;
-          revlimit_flow_setpoint = maf_flow_1;
+          revlimit_flow_setpoint = obd_ii_maf_flow;
         }
         else {
-          revlimit_flow_setpoint = maf_flow_1;
-          revlimit_flow_base = maf_flow_1;
+          revlimit_flow_setpoint = obd_ii_maf_flow;
+          revlimit_flow_base = obd_ii_maf_flow;
         }
       }
       _revlimit_flow_sum =
