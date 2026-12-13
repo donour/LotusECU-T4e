@@ -893,6 +893,8 @@ typedef uint16_t u16_temp_K;
 
 typedef ushort u16_voltage_18/1023v;
 
+typedef uint8_t u8_factor_2/1023-254/1023;
+
 typedef uchar u8_time_500us;
 
 typedef struct struct_obd_perm_dtc struct_obd_perm_dtc, *Pstruct_obd_perm_dtc;
@@ -1335,7 +1337,7 @@ u8_count event_timer_1000hz;
 u8_factor_1/255 thermostat_warmup_load_weight;
 u32_time_100ms ecu_on_time_100ms;
 u8_count event_timer_200hz;
-i16_factor_1/1023 tps_delta_rate;
+i16_factor_1/1023 tps_target_rate;
 u16_time_100ms ign_on_time_100ms;
 u8_temp_5/8-40c coolant_temp;
 u16_time_100ms obd_ii_dtc_event_timer_100ms;
@@ -2125,7 +2127,7 @@ u8_temp_5/8-40c[8] CAL_ign_comp_overtemp_coeff_X_coolant_temp;
 u8_factor_1/128[8] CAL_ign_comp_overtemp_coeff;
 uint8_t[16] CAL_ign_comp_idle_rpm_rate_X_rpm_delta;
 uint8_t[16] CAL_ign_comp_idle_rpm_rate;
-u8_factor_1/255[8] CAL_ign_comp_tps_rate_X_tps_rate;
+u8_factor_2/1023-254/1023[8] CAL_ign_comp_tps_rate_X_tps_target_rate;
 u8_angle_1/4deg[8] CAL_ign_comp_tps_rate;
 u8_rspeed_125/4+500rpm[8] CAL_ign_retard_recovery_step_X_engine_speed;
 u8_load_4mg/stroke[8] CAL_ign_retard_recovery_step_Y_load;
@@ -2216,7 +2218,7 @@ i16_angle_1/4deg ign_mbt_modeled;
 u8_gear CAL_ign_zero_gear;
 i16_angle_1/4deg ign_comp_overtemp;
 u8_time_5ms CAL_ign_comp_recovery_timer;
-i16_factor_1/1023 tps_rate_filtered_for_ign_comp;
+i16_factor_1/1023 tps_target_rate_peak_hold;
 u8_angle_1/4deg ign_retard_tps_rate;
 u8_factor_1/128 ign_comp_manifold_temp_load_factor;
 i16_angle_1/4deg ign_comp_manifold_temp;
@@ -9839,11 +9841,11 @@ void interrupt_timer_2000hz(void)
       uVar11 = 0xf;
     }
     if ((torque_limit_source_flags & 0b00111111) == 0) {
-      tps_delta_rate = tps_requested_scaled_by_limit - tps_requested_history[(short)uVar9];
+      tps_target_rate = tps_requested_scaled_by_limit - tps_requested_history[(short)uVar9];
       tps_rate_steadystate = tps_requested_scaled_by_limit - tps_requested_history[(short)uVar11];
     }
     else {
-      tps_delta_rate = tps_commanded_history[0] - tps_commanded_history[(short)uVar9];
+      tps_target_rate = tps_commanded_history[0] - tps_commanded_history[(short)uVar9];
       tps_rate_steadystate = tps_commanded_history[0] - tps_commanded_history[(short)uVar11];
     }
     if (injtip_transient_throttle_response_time == 0) {
@@ -9872,28 +9874,28 @@ void interrupt_timer_2000hz(void)
     else {
       injtip_transient_throttle_response_time = injtip_transient_throttle_response_time - 1;
     }
-    if (tps_delta_rate < 0) {
-      if ((int)tps_delta_rate < -(int)(short)CAL_injtip_out_threshold[1]) {
-        if ((int)tps_delta_rate < -(int)(short)CAL_injtip_out_threshold[0]) {
+    if (tps_target_rate < 0) {
+      if ((int)tps_target_rate < -(int)(short)CAL_injtip_out_threshold[1]) {
+        if ((int)tps_target_rate < -(int)(short)CAL_injtip_out_threshold[0]) {
           tps_transient_magnitude_decay = -CAL_injtip_out_threshold[0];
           injtip_decay_cycle_counter = 0;
           injtip_new_peak_captured = true;
         }
-        else if (tps_delta_rate < (short)tps_transient_magnitude_decay) {
-          tps_transient_magnitude_decay = tps_delta_rate;
+        else if (tps_target_rate < (short)tps_transient_magnitude_decay) {
+          tps_transient_magnitude_decay = tps_target_rate;
           injtip_decay_cycle_counter = 0;
           injtip_new_peak_captured = true;
         }
       }
     }
-    else if ((short)CAL_injtip_in_threshold[1] < tps_delta_rate) {
-      if ((short)CAL_injtip_in_threshold[0] < tps_delta_rate) {
+    else if ((short)CAL_injtip_in_threshold[1] < tps_target_rate) {
+      if ((short)CAL_injtip_in_threshold[0] < tps_target_rate) {
         tps_transient_magnitude_decay = CAL_injtip_in_threshold[0];
         injtip_decay_cycle_counter = 0;
         injtip_new_peak_captured = true;
       }
-      else if ((short)tps_transient_magnitude_decay < tps_delta_rate) {
-        tps_transient_magnitude_decay = tps_delta_rate;
+      else if ((short)tps_transient_magnitude_decay < tps_target_rate) {
+        tps_transient_magnitude_decay = tps_target_rate;
         injtip_decay_cycle_counter = 0;
         injtip_new_peak_captured = true;
       }
@@ -14757,43 +14759,43 @@ void ignition(void)
   }
   else {
     bVar6 = lookup_2D_uint8_interpolated
-                      ('\x10',coolant_temp,CAL_ign_comp_coolant_manual_vvt_alt,
+                      (16,coolant_temp,CAL_ign_comp_coolant_manual_vvt_alt,
                        CAL_ign_comp_coolant_manual_vvt_alt_X_coolant_temp);
     ign_adv_coolant_comp = (i16_angle_1_4deg)bVar6;
   }
   bVar6 = lookup_2D_uint8_interpolated
-                    ('\x10',temp_engine_air,CAL_ign_comp_engine_air,
-                     CAL_ign_comp_engine_air_X_air_temp);
+                    (16,temp_engine_air,CAL_ign_comp_engine_air,CAL_ign_comp_engine_air_X_air_temp);
   ign_comp_air_temp_idle = (i16_angle_1_4deg)(char)(bVar6 ^ 0x80);
   bVar6 = lookup_2D_uint8_interpolated
                     ('\x10',engine_speed_8bit,CAL_ign_comp_overtemp,CAL_ign_comp_overtemp_X_rpm);
   ign_comp_overtemp_rpm_base = (i16_angle_1_4deg)(char)(bVar6 ^ 0x80);
   ign_comp_overtemp_coolant_factor =
        lookup_2D_uint8_interpolated
-                 ('\b',coolant_temp,CAL_ign_comp_overtemp_coeff,
+                 (8,coolant_temp,CAL_ign_comp_overtemp_coeff,
                   CAL_ign_comp_overtemp_coeff_X_coolant_temp);
   _ign_comp_rpm_scaled = (uint)ign_comp_overtemp_coolant_factor;
   _ign_comp_rpm_scaled = (int)ign_comp_overtemp_rpm_base * _ign_comp_rpm_scaled;
   ign_comp_overtemp =
        (short)((int)_ign_comp_rpm_scaled >> 7) +
        (ushort)((int)_ign_comp_rpm_scaled < 0 && (_ign_comp_rpm_scaled & 0x7f) != 0);
-  if (tps_rate_filtered_for_ign_comp < 257) {
-    if (tps_rate_filtered_for_ign_comp < -254) {
+  if (tps_target_rate_peak_hold < 257) {
+    if (tps_target_rate_peak_hold < -254) {
       ign_retard_tps_rate =
-           lookup_2D_uint8_interpolated(8,0,CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_rate);
+           lookup_2D_uint8_interpolated
+                     (8,0,CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_target_rate);
     }
     else {
       ign_retard_tps_rate =
            lookup_2D_uint8_interpolated
-                     (8,(char)((int)tps_rate_filtered_for_ign_comp -
-                               ((int)tps_rate_filtered_for_ign_comp >> 0x1f) >> 1) + '\x7f',
-                      CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_rate);
+                     (8,(char)((int)tps_target_rate_peak_hold -
+                               ((int)tps_target_rate_peak_hold >> 0x1f) >> 1) + '\x7f',
+                      CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_target_rate);
     }
   }
   else {
     ign_retard_tps_rate =
          lookup_2D_uint8_interpolated
-                   ('\b',0xff,CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_rate);
+                   ('\b',0xff,CAL_ign_comp_tps_rate,CAL_ign_comp_tps_rate_X_tps_target_rate);
   }
   if (CAL_tmap_use_for_inj == false) {
     _ign_comp_manifold_temp_raw =
@@ -15386,46 +15388,46 @@ void tps_rate_filter_decay_200hz(void)
   bVar2 = lookup_2D_uint8_interpolated
                     ('\b',engine_speed_8bit,CAL_tpssmooth_rate_decay_closing,
                      CAL_tpssmooth_rate_decay_closing_X_rpm);
-  if (tps_rate_filtered_for_ign_comp < 0) {
+  if (tps_target_rate_peak_hold < 0) {
     tps_rate_ign_decay_tick_counter = tps_rate_ign_decay_tick_counter + 1;
     if ((short)(ushort)CAL_ign_tps_rate_decay_period_closing <=
         (short)tps_rate_ign_decay_tick_counter) {
       tps_rate_ign_decay_tick_counter = 0;
-      tps_rate_filtered_for_ign_comp = tps_rate_filtered_for_ign_comp + (ushort)bVar2;
-      if (0 < tps_rate_filtered_for_ign_comp) {
-        tps_rate_filtered_for_ign_comp = 0;
+      tps_target_rate_peak_hold = tps_target_rate_peak_hold + (ushort)bVar2;
+      if (0 < tps_target_rate_peak_hold) {
+        tps_target_rate_peak_hold = 0;
       }
     }
   }
-  else if ((0 < tps_rate_filtered_for_ign_comp) &&
+  else if ((0 < tps_target_rate_peak_hold) &&
           (tps_rate_ign_decay_tick_counter = tps_rate_ign_decay_tick_counter + 1,
           (short)(ushort)CAL_ign_tps_rate_decay_period_opening <=
           (short)tps_rate_ign_decay_tick_counter)) {
     tps_rate_ign_decay_tick_counter = 0;
-    tps_rate_filtered_for_ign_comp = tps_rate_filtered_for_ign_comp - (ushort)bVar1;
-    if (tps_rate_filtered_for_ign_comp < 0) {
-      tps_rate_filtered_for_ign_comp = 0;
+    tps_target_rate_peak_hold = tps_target_rate_peak_hold - (ushort)bVar1;
+    if (tps_target_rate_peak_hold < 0) {
+      tps_target_rate_peak_hold = 0;
     }
   }
-  if (tps_delta_rate < 0) {
-    if ((int)tps_delta_rate < -(int)(short)CAL_tpssmooth_rate_closing_clamp_thresholds[0]) {
-      if ((int)tps_delta_rate < -(int)(short)CAL_tpssmooth_rate_closing_clamp_thresholds[1]) {
-        tps_rate_filtered_for_ign_comp = -CAL_tpssmooth_rate_closing_clamp_thresholds[1];
+  if (tps_target_rate < 0) {
+    if ((int)tps_target_rate < -(int)(short)CAL_tpssmooth_rate_closing_clamp_thresholds[0]) {
+      if ((int)tps_target_rate < -(int)(short)CAL_tpssmooth_rate_closing_clamp_thresholds[1]) {
+        tps_target_rate_peak_hold = -CAL_tpssmooth_rate_closing_clamp_thresholds[1];
         tps_rate_ign_decay_tick_counter = 0;
       }
-      else if (tps_delta_rate < tps_rate_filtered_for_ign_comp) {
-        tps_rate_filtered_for_ign_comp = tps_delta_rate;
+      else if (tps_target_rate < tps_target_rate_peak_hold) {
+        tps_target_rate_peak_hold = tps_target_rate;
         tps_rate_ign_decay_tick_counter = 0;
       }
     }
   }
-  else if ((short)CAL_tpssmooth_rate_opening_clamp_thresholds[0] < tps_delta_rate) {
-    if ((short)CAL_tpssmooth_rate_opening_clamp_thresholds[1] < tps_delta_rate) {
-      tps_rate_filtered_for_ign_comp = CAL_tpssmooth_rate_opening_clamp_thresholds[1];
+  else if ((short)CAL_tpssmooth_rate_opening_clamp_thresholds[0] < tps_target_rate) {
+    if ((short)CAL_tpssmooth_rate_opening_clamp_thresholds[1] < tps_target_rate) {
+      tps_target_rate_peak_hold = CAL_tpssmooth_rate_opening_clamp_thresholds[1];
       tps_rate_ign_decay_tick_counter = 0;
     }
-    else if (tps_rate_filtered_for_ign_comp < tps_delta_rate) {
-      tps_rate_filtered_for_ign_comp = tps_delta_rate;
+    else if (tps_target_rate_peak_hold < tps_target_rate) {
+      tps_target_rate_peak_hold = tps_target_rate;
       tps_rate_ign_decay_tick_counter = 0;
     }
   }
@@ -22709,8 +22711,8 @@ void catalyst_monitor_o2_filter_update_200hz(void)
     uVar1 = obd_ii_cat_post_dfco_holdoff_prescaler;
   }
   obd_ii_cat_post_dfco_holdoff_prescaler = uVar1;
-  if (((short)(ushort)CAL_obd_ii_o2_tps_transient_threshold < tps_delta_rate) ||
-     ((int)tps_delta_rate < (int)-(uint)CAL_obd_ii_o2_tps_transient_threshold)) {
+  if (((short)(ushort)CAL_obd_ii_o2_tps_transient_threshold < tps_target_rate) ||
+     ((int)tps_target_rate < (int)-(uint)CAL_obd_ii_o2_tps_transient_threshold)) {
     obd_ii_cat_tps_settle_timer = CAL_obd_ii_o2_tps_transient_settle_ticks;
   }
   else if ((obd_ii_cat_tps_settle_timer != 0) &&
@@ -24892,7 +24894,7 @@ void obd_ii_throttle_actuator_model_monitor_200hz(void)
   obd_ii_throttle_model_error = uVar5 - tps_obd_ii_model_pos;
   if (((((CAL_obd_ii_P0638 & 7) != 0) && (engine_is_running != false)) &&
       (throttle_control_mode < THROTTLE_TPS_FAULT)) && (throttle_actuator_state < TSL_RUN)) {
-    lVar7 = libc_abs((longlong)tps_delta_rate);
+    lVar7 = libc_abs((longlong)tps_target_rate);
     if ((int)(uint)CAL_tps_obd_throttle_monitor_tps_rate_blank_threshold < (int)lVar7) {
       obd_ii_throttle_monitor_blank_timer = CAL_tps_obd_throttle_monitor_blank_time;
     }
@@ -28448,8 +28450,8 @@ void knock(void)
                  ('\b','\b',(ushort)engine_speed_8bit,(ushort)load_mass_per_stroke,
                   CAL_knock_peak_threshold,CAL_knock_peak_threshold_X_engine_speed,
                   CAL_knock_peak_threshold_Y_load);
-  if (((int)tps_delta_rate < -(int)(short)CAL_knock_inhibit_tps_rate1) ||
-     ((short)CAL_knock_inhibit_tps_rate1 < tps_delta_rate)) {
+  if (((int)tps_target_rate < -(int)(short)CAL_knock_inhibit_tps_rate1) ||
+     ((short)CAL_knock_inhibit_tps_rate1 < tps_target_rate)) {
     knock_inhibit_timer_tps_rate = CAL_knock_inhibit_timer_tps_rate;
   }
   knock_detection_load_threshold =
@@ -30185,9 +30187,9 @@ void misfire_detection_update(void)
   if ((((car_current_gear == NO_GEAR) ||
        ((((COD_base.COD[1] >> 0x15 & 3) == 2 && ((clutch_pos_sensor & 8) == 0)) &&
         (((clutch_pos_sensor & 4) != 0 || ((clutch_pos_sensor & 2) != 0)))))) &&
-      ((short)(ushort)CAL_misfire_inhibit_tps_rate_declutched < tps_delta_rate)) ||
-     (((short)(ushort)CAL_misfire_inhibit_tps_rate_pos < tps_delta_rate ||
-      ((int)tps_delta_rate < (int)-(uint)CAL_misfire_inhibit_tps_rate_neg)))) {
+      ((short)(ushort)CAL_misfire_inhibit_tps_rate_declutched < tps_target_rate)) ||
+     (((short)(ushort)CAL_misfire_inhibit_tps_rate_pos < tps_target_rate ||
+      ((int)tps_target_rate < (int)-(uint)CAL_misfire_inhibit_tps_rate_neg)))) {
     misfire_p1302_pass_holdoff_timer = CAL_misfire_inhibit_tps_rate_hold;
     misfire_condition_flags = misfire_condition_flags | 0x10;
   }
@@ -34315,7 +34317,7 @@ void obd_ii_catalyst_monitor_200hz(void)
   else {
     obd_ii_o2_slow_response_holdoff = CAL_obd_ii_o2_response_alphaN_blackout;
   }
-  _tps_rate_abs = libc_abs((longlong)tps_delta_rate);
+  _tps_rate_abs = libc_abs((longlong)tps_target_rate);
   if ((int)(uint)CAL_obd_ii_cat_check_tps_rate_max < (int)_tps_rate_abs) {
     obd_ii_cat_transient_blackout = CAL_obd_ii_cat_check_transient_blackout;
   }
@@ -40020,7 +40022,7 @@ void obd_ii_monitor_completion_update(void)
                (engine_speed_8bit < CAL_obd_ii_P0106_partload_rpm_window[1])) &&
               (CAL_obd_ii_P0106_partload_tps_window[0] < tps_8bit)) &&
              ((tps_8bit < CAL_obd_ii_P0106_partload_tps_window[1] &&
-              (lVar5 = libc_abs((longlong)tps_delta_rate),
+              (lVar5 = libc_abs((longlong)tps_target_rate),
               (int)lVar5 < (int)(uint)CAL_obd_ii_P0106_partload_tps_rate_max)))) &&
             ((load_source_is_alphaN == false && ((obd_ii_p0106_status & 0xc) == 0)))) {
       obd_ii_p0106_engine_off_baro_map_delta = 0;
@@ -41083,7 +41085,7 @@ void obd_ii_monitor_completion_update(void)
          ((engine_speed_8bit <= CAL_obd_ii_P1109_rpm_max &&
           (load_mass_per_stroke <= CAL_obd_ii_P1109_load_max)))))) &&
        ((obd_ii_p1109_status & 8) == 0)) {
-      lVar5 = libc_abs((longlong)tps_delta_rate);
+      lVar5 = libc_abs((longlong)tps_target_rate);
       if ((int)(uint)CAL_obd_ii_P1109_tps_rate_max < (int)lVar5) {
         obd_ii_p1109_steady_settle_timer = CAL_obd_ii_P1109_steady_settle;
       }
