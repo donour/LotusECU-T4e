@@ -1390,6 +1390,13 @@
    </table>
    <description/>
   </table>
+  <table category="obd" endian="big" name="obd: ii aging warmup threshold" sizex="1" storageaddress="0x5401" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Number" coarseincrement="10" expression="x" fineincrement="1" format="0" to_byte="x" units="#"/>
+   <table name="" sizex="1" type="Static X Axis">
+    <data>ii aging warmup threshold</data>
+   </table>
+   <description>warm-up cycles without a fail before a stored DTC is erased</description>
+  </table>
   <table category="obd" name="obd: ii standards supported" sizey="1" storageaddress="0x569E" type="Switch" userlevel="1">
    <state data="00" name="Disabled"/>
    <state data="01" name="Non-emissions 1-trip"/>

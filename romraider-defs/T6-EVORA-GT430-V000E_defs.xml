@@ -3877,10 +3877,10 @@ Unit is x / 4.83 mpg</description>
   </table>
   <table category="ign" endian="big" name="ign: comp tps rate" sizex="8" storageaddress="0x23E6" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>
-   <table endian="big" name="tps rate" sizex="8" storageaddress="0x23DE" storagetype="uint8" type="X Axis">
-    <scaling category="Percent" coarseincrement="5" expression="x*100/255" fineincrement="1" format="0.0" to_byte="x*255/100" units="%"/>
+   <table endian="big" name="tps target rate" sizex="8" storageaddress="0x23DE" storagetype="uint8" type="X Axis">
+    <scaling category="Percent" coarseincrement="1" expression="(x-127)*200/1023" fineincrement="0.2" format="0.00" to_byte="(x*1023/200)+127" units="%"/>
    </table>
-   <description>Throttle-rate spark retard, subtracted zero-extended (deg = val/4). Was typed i8_angle_1/4deg.</description>
+   <description>CAL_ign_comp_tps_rate is an 8-cell tip-in spark-retard table: each cell is unsigned ¼° of timing subtracted from the ignition advance target in ignition(), so larger values mean more retard and 0 means none. It's indexed by tps_target_rate_peak_hold, the rate at which the commanded throttle is opening, measured over CAL_tps_delta_rate_window_size × 5 ms (30 ms). That rate is held at its peak, then decays, so the retard lasts briefly after a sharp throttle opening and protects against transient knock while the cylinder charge builds faster than knock control can react. The axis is offset-binary (raw 127 = zero rate, (raw − 127) × 0.1955 % throttle per window); falling throttle and rates below the latch threshold produce no retard, and the stock calibration is all zeros, which disables the feature.</description>
   </table>
   <table category="ign" endian="big" name="ign: dwell time" sizex="8" sizey="8" storageaddress="0x19AE" storagetype="uint8" type="3D" userlevel="1">
    <scaling category="Microsecond" coarseincrement="200" expression="x*64" fineincrement="64" format="0" to_byte="x/64" units="us"/>

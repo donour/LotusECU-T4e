@@ -267,6 +267,7 @@ public class ExportRomRaiderDefs extends GhidraScript {
 		new DF("u8_factor_1/256-1/2","uint8","%","(x-128)*100/256","(x*256/100)+128","0.0","1","5","Percent"),
 		new DF("u8_factor_1/1000","uint8","%","x*100/1000","x*1000/100","0.00","0.1","1","Percent"),
 		new DF("u8_factor_1/1023","uint8","%","x*100/1023","x*1023/100","0.00","0.1","1","Percent"),
+		new DF("u8_factor_2/1023-254/1023","uint8","%","(x-127)*200/1023","(x*1023/200)+127","0.00","0.2","1","Percent"),
 		new DF("u8_factor_1/2000","uint8","%","x*100/2000","x*2000/100","0.00","0.1","1","Percent"),
 		new DF("u8_factor_1/2560","uint8","%","x*100/2560","x*2560/100","0.00","0.1","1","Percent"),
 		new DF("u16_factor_1/32","uint16","%","x*100/32","x*32/100","0","1","5","Percent"),
