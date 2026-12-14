@@ -3695,19 +3695,19 @@ Unit is x / 4.83 mpg</description>
    </table>
    <description>Calibration: ignition base manual (° = val/4−10; 400-element array).</description>
   </table>
+  <table category="ign" endian="big" name="ign: coldstart" sizex="8" storageaddress="0x06C2" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>
+   <table endian="big" name="coolant temp" sizex="8" storageaddress="0x06BA" storagetype="uint8" type="X Axis">
+    <scaling category="Degree Celsius" coarseincrement="2" expression="(x*5/8)-40" fineincrement="0.625" format="0.0" to_byte="(x+40)*8/5" units="°C"/>
+   </table>
+   <description>Crank/start fixed spark by stopped coolant; firmware uses it raw (deg = val/4), no -10 deg offset. Was typed u8_angle_1/4-10deg.</description>
+  </table>
   <table category="ign" endian="big" name="ign: comp ac compressor active" sizex="1" storageaddress="0x00AF" storagetype="int8" type="2D" userlevel="1">
    <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>
    <table name="" sizex="1" type="Static X Axis">
     <data>comp ac compressor active</data>
    </table>
    <description>Calibration: ignition compensation A/C compressor active (° = val/4).</description>
-  </table>
-  <table category="ign" endian="big" name="ign: comp coldstart" sizex="8" storageaddress="0x06C2" storagetype="uint8" type="2D" userlevel="1">
-   <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>
-   <table endian="big" name="coolant temp" sizex="8" storageaddress="0x06BA" storagetype="uint8" type="X Axis">
-    <scaling category="Degree Celsius" coarseincrement="2" expression="(x*5/8)-40" fineincrement="0.625" format="0.0" to_byte="(x+40)*8/5" units="°C"/>
-   </table>
-   <description>Crank/start fixed spark by stopped coolant; firmware uses it raw (deg = val/4), no -10 deg offset. Was typed u8_angle_1/4-10deg.</description>
   </table>
   <table category="ign" endian="big" name="ign: comp coolant engine stopped max" sizex="1" storageaddress="0x004E" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Degree Celsius" coarseincrement="2" expression="(x*5/8)-40" fineincrement="0.625" format="0.0" to_byte="(x+40)*8/5" units="°C"/>
@@ -3758,13 +3758,6 @@ Unit is x / 4.83 mpg</description>
    </table>
    <description>Calibration: ignition compensation engine air (° = val/4−32; 16-element array).</description>
   </table>
-  <table category="ign" endian="big" name="ign: comp idle error" sizex="16" storageaddress="0x0CB6" storagetype="uint8" type="2D" userlevel="1">
-   <scaling category="Degree" coarseincrement="1.0" expression="(x/4)-32" fineincrement="0.25" format="0.00" to_byte="(x+32)*4" units="°"/>
-   <table endian="big" name="rpm" sizex="16" storageaddress="0x0CA6" storagetype="uint8" type="X Axis">
-    <scaling category="RPM" coarseincrement="5" expression="x-128" fineincrement="1" format="0" to_byte="x+128" units="rpm"/>
-   </table>
-   <description>Calibration: ignition compensation idle error1 (° = val/4−32; 16-element array).</description>
-  </table>
   <table category="ign" endian="big" name="ign: comp idle error driveaway" sizex="16" storageaddress="0x0352" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Degree" coarseincrement="1.0" expression="(x/4)-32" fineincrement="0.25" format="0.00" to_byte="(x+32)*4" units="°"/>
    <table endian="big" name="rpm" sizex="16" storageaddress="0x0342" storagetype="uint8" type="X Axis">
@@ -3792,6 +3785,13 @@ Unit is x / 4.83 mpg</description>
     <scaling category="Number" coarseincrement="10" expression="x-127" fineincrement="1" format="0" to_byte="x+127" units="#"/>
    </table>
    <description>Calibration: ignition compensation idle error2 (° = val/4−32; 16-element array).</description>
+  </table>
+  <table category="ign" endian="big" name="ign: comp idle error stationary" sizex="16" storageaddress="0x0CB6" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Degree" coarseincrement="1.0" expression="(x/4)-32" fineincrement="0.25" format="0.00" to_byte="(x+32)*4" units="°"/>
+   <table endian="big" name="idle speed error" sizex="16" storageaddress="0x0CA6" storagetype="uint8" type="X Axis">
+    <scaling category="RPM" coarseincrement="16" expression="(x*4)-512" fineincrement="4" format="0" to_byte="(x+512)/4" units="rpm"/>
+   </table>
+   <description>Calibration: ignition compensation idle error1 (° = val/4−32; 16-element array).</description>
   </table>
   <table category="ign" endian="big" name="ign: comp idle rpm rate" sizex="16" storageaddress="0x23AE" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Number" coarseincrement="10" expression="x" fineincrement="1" format="0" to_byte="x" units="#"/>

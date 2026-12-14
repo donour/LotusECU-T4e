@@ -3363,19 +3363,19 @@
    </table>
    <description>Coolant-temperature ignition advance offset (u8_angle_1/4deg, advance-only) added to final spark timing in the idle and cruise ignition modes on manual-gearbox cars, indexed by ..._X_coolant_temp. Selected whenever the VVT scheduler is on the baseline intake cam map or the cams have not deviated from it (ign_idle_base_flags bit 0 clear, or ign_idle_base_variant == 0); the low-load cam schedule uses CAL_ign_comp_coolant_manual_cam_lowload instead, which is identical in the stock calibration.</description>
   </table>
+  <table category="ign" endian="big" name="ign: coldstart" sizex="8" storageaddress="0x06C2" storagetype="uint8" type="2D" userlevel="1">
+   <scaling category="Degree" coarseincrement="1.0" expression="(x/4)-10" fineincrement="0.25" format="0.00" to_byte="(x+10)*4" units="°"/>
+   <table endian="big" name="coolant temp" sizex="8" storageaddress="0x06BA" storagetype="uint8" type="X Axis">
+    <scaling category="Degree Celsius" coarseincrement="2" expression="(x*5/8)-40" fineincrement="0.625" format="0.0" to_byte="(x+40)*8/5" units="°C"/>
+   </table>
+   <description>Calibration: ignition compensation coldstart. Tunable map/constant (not a live channel); log spark advance to confirm the timing strategy and headroom to knock. (deg; raw/4-10)</description>
+  </table>
   <table category="ign" endian="big" name="ign: comp ac compressor active" sizex="1" storageaddress="0x00AF" storagetype="int8" type="2D" userlevel="1">
    <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>
    <table name="" sizex="1" type="Static X Axis">
     <data>comp ac compressor active</data>
    </table>
    <description>Calibration: ignition compensation A/C compressor active. Tunable map/constant (not a live channel); log spark advance to confirm the timing strategy and headroom to knock. (deg; raw/4)</description>
-  </table>
-  <table category="ign" endian="big" name="ign: comp coldstart" sizex="8" storageaddress="0x06C2" storagetype="uint8" type="2D" userlevel="1">
-   <scaling category="Degree" coarseincrement="1.0" expression="(x/4)-10" fineincrement="0.25" format="0.00" to_byte="(x+10)*4" units="°"/>
-   <table endian="big" name="coolant temp" sizex="8" storageaddress="0x06BA" storagetype="uint8" type="X Axis">
-    <scaling category="Degree Celsius" coarseincrement="2" expression="(x*5/8)-40" fineincrement="0.625" format="0.0" to_byte="(x+40)*8/5" units="°C"/>
-   </table>
-   <description>Calibration: ignition compensation coldstart. Tunable map/constant (not a live channel); log spark advance to confirm the timing strategy and headroom to knock. (deg; raw/4-10)</description>
   </table>
   <table category="ign" endian="big" name="ign: comp coolant manual cam lowload" sizex="16" storageaddress="0x406E" storagetype="uint8" type="2D" userlevel="1">
    <scaling category="Degrees" coarseincrement="1.0" expression="x/4" fineincrement="0.25" format="0.00" to_byte="x*4" units="°"/>

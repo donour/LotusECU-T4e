@@ -2153,13 +2153,13 @@ u8_temp_5/8-40c[12] CAL_ign_comp_manifold_temp_Y_manifold_temp;
 u8_load_4mg/stroke[16] CAL_ign_min_Y_load;
 u8_angle_1/4-32deg[192] CAL_ign_comp_manifold_temp;
 u8_angle_1/4-20deg[256] CAL_ign_min;
-u8_angle_1/4deg[8] CAL_ign_comp_coldstart;
+u8_angle_1/4deg[8] CAL_ign_coldstart;
 u8_temp_5/8-40c CAL_ign_comp_coolant_engine_stopped_min;
 u8_temp_5/8-40c[16] CAL_ign_comp_coolant_ips_noflags_X_coolant_temp;
 u8_temp_5/8-40c CAL_ign_comp_coolant_engine_stopped_max;
 u8_angle_1/4deg[16] CAL_ign_comp_coolant_ips_noflags;
 u8_-127[16] CAL_ign_comp_idle_error_moving_X_rpm;
-u8_temp_5/8-40c[8] CAL_ign_comp_coldstart_X_coolant_temp;
+u8_temp_5/8-40c[8] CAL_ign_coldstart_X_coolant_temp;
 u8_angle_1/4-32deg[16] CAL_ign_comp_idle_error_moving;
 u8_angle_1/4deg[6] CAL_ign_trim_per_cyl;
 u8_rspeed_125/4+500rpm[8] CAL_ign_target_step_advance_accel_pedal_manual_X_rpm;
@@ -2181,8 +2181,8 @@ u8_angle_1/4-10deg[400] CAL_ign_mbt_modeled;
 bool CAL_ign_enable_lea_knock_retard;
 u8_temp_5/8-40c[16] CAL_ign_comp_coolant_manual1_X_coolant_temp;
 u8_angle_1/4deg[16] CAL_ign_comp_coolant_manual1;
-u8_rspeed_-128[16] CAL_ign_comp_idle_error_X_rpm;
-u8_angle_1/4-32deg[16] CAL_ign_comp_idle_error;
+u8_rspeed_4-512rpm[16] CAL_ign_comp_idle_error_stationary_X_idle_speed_error;
+u8_angle_1/4-32deg[16] CAL_ign_comp_idle_error_stationary;
 u8_temp_5/8-40c[16] CAL_ign_comp_engine_air_X_air_temp;
 u8_temp_5/8-40c[16] CAL_ign_comp_coolant_manual_vvt_alt_X_coolant_temp;
 u8_angle_1/4-32deg[16] CAL_ign_comp_engine_air;
@@ -14734,8 +14734,8 @@ void ignition(void)
   }
   ign_adv_start =
        lookup_2D_uint8_interpolated
-                 ('\b',coolant_temp_engine_stopped,CAL_ign_comp_coldstart,
-                  CAL_ign_comp_coldstart_X_coolant_temp);
+                 ('\b',coolant_temp_engine_stopped,CAL_ign_coldstart,
+                  CAL_ign_coldstart_X_coolant_temp);
   if ((COD_base.COD[0] >> 0xd & 7) == 1) {
     if ((ips_state_flags == '\0') || (ips_state_flags == '\t')) {
       bVar6 = lookup_2D_uint8_interpolated
@@ -14836,7 +14836,8 @@ void ignition(void)
   }
   if (obd_ii_idle_speed_error < -512) {
     bVar6 = lookup_2D_uint8_interpolated
-                      ('\x10','\0',CAL_ign_comp_idle_error,CAL_ign_comp_idle_error_X_rpm);
+                      (16,'\0',CAL_ign_comp_idle_error_stationary,
+                       CAL_ign_comp_idle_error_stationary_X_idle_speed_error);
     ign_comp_idle_error = (i16_angle_1_4deg)(char)(bVar6 ^ 0x80);
     bVar6 = lookup_2D_uint8_interpolated
                       ('\x10','\0',CAL_ign_comp_idle_error_moving,
@@ -14847,7 +14848,8 @@ void ignition(void)
     uVar2 = (int)obd_ii_idle_speed_error + 0x200;
     bVar6 = lookup_2D_uint8_interpolated
                       ('\x10',(char)((int)uVar2 >> 2) + ((int)uVar2 < 0 && (uVar2 & 3) != 0),
-                       CAL_ign_comp_idle_error,CAL_ign_comp_idle_error_X_rpm);
+                       CAL_ign_comp_idle_error_stationary,
+                       CAL_ign_comp_idle_error_stationary_X_idle_speed_error);
     ign_comp_idle_error = (i16_angle_1_4deg)(char)(bVar6 ^ 0x80);
     uVar2 = (int)obd_ii_idle_speed_error + 0x200;
     bVar6 = lookup_2D_uint8_interpolated
@@ -14857,7 +14859,8 @@ void ignition(void)
   }
   else {
     bVar6 = lookup_2D_uint8_interpolated
-                      ('\x10',0xff,CAL_ign_comp_idle_error,CAL_ign_comp_idle_error_X_rpm);
+                      ('\x10',0xff,CAL_ign_comp_idle_error_stationary,
+                       CAL_ign_comp_idle_error_stationary_X_idle_speed_error);
     ign_comp_idle_error = (i16_angle_1_4deg)(char)(bVar6 ^ 0x80);
     bVar6 = lookup_2D_uint8_interpolated
                       ('\x10',0xff,CAL_ign_comp_idle_error_moving,
